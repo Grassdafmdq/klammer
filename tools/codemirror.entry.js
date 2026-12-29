@@ -8,3 +8,4 @@ export {searchKeymap, highlightSelectionMatches} from '@codemirror/search';
 export {tags, highlightTree, classHighlighter} from '@lezer/highlight';
 export {python} from '@codemirror/lang-python'; export {cpp} from '@codemirror/lang-cpp'; export {html} from '@codemirror/lang-html';
 export {lua} from '@codemirror/legacy-modes/mode/lua';
+export {javascript} from '@codemirror/lang-javascript';

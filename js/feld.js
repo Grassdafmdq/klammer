@@ -1,6 +1,6 @@
 // Ergebnisfeld: Konsole, Spielfenster oder Webseite, dazu Bildschirmtasten fürs Handy.
 import { Buehne, TASTEN } from './buehne.js';
-import { Rahmen } from './web.js';
+import { jsSeite, Rahmen } from './web.js';
 import { starte, isoliert } from './lauf.js';
 import { weltart } from './pruef.js';
 import { esc, inline } from './md.js';
@@ -41,6 +41,7 @@ export class Feld {
   fehler(text, zeile, extra) { this.o.onFehler?.({ text, zeile, erkl: erklaere(text, this.o.lang === 'web' || this.r ? 'web' : this.o.lang), ...extra }); }
   start(src, opt = {}) {
     this.lp.hidden = true; this.k.neu(); this.o.onFehler?.(null); this.pad.hidden = true; const l = this.o.lang, art = this.o.art; this.lauf?.stopp(true); this.o.onStart?.();
+    if (l === 'web' && art === 'js') { this.k.e.hidden = false; this.h.hidden = true; const f = this.o.onFehler; let err = null; this.o = { ...this.o, onFehler: x => { err ??= x; f?.(x); } }; this.web(jsSeite(src)).then(() => { this.h.hidden = true; this.zeig('voll', false); this.zeig('handy', false); setTimeout(() => { if (!err) this.k.ende(); }, 30); this.o = { ...this.o, onFehler: f }; this.o.onEnde?.({ err }); }); return; }
     if (l === 'web') { this.k.e.hidden = true; this.geh = d => { this.k.e.hidden = false; this.k.aus(d.method ? `Formular gesendet: ${JSON.stringify(d.form)}\n` : `Link geklickt: ${d.url}\n`); }; this.web(src).then(() => this.o.onEnde?.({ err: null })); return; }
     const graf = ['2d', '3d', 'turtle', 'roblox'].includes(art); let html = art === 'html'; this.k.e.hidden = graf || html || art === 'flask'; const kon = () => { this.k.e.hidden = false; }; if (!graf) { this.b?.weg(); this.b = null; } if (art !== 'flask' && !html) { this.r?.weg(); this.r = null; this.e.querySelector('.adresse').hidden = true; this.zeig('handy', false); if (!graf) this.zeig('voll', false); }
     this.b?.neu(); let n = 0; const t0 = performance.now(); let kommt = Promise.resolve(); const sab = s => { this.sab = s; this.b?.verbinde(s); };

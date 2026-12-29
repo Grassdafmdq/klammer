@@ -1,5 +1,5 @@
 // 3D-Ansicht mit Sonne, Schatten, Himmel und selbst berechneten Oberflächen.
-import * as T from '../vendor/three.js';
+import * as T from '../vendor/three.js?v=2';
 const W = new T.Color('#ffffff');
 // Zufallsrauschen, kachelbar
 const R = (() => { const p = new Uint8Array(65536); let s = 99; for (let i = 0; i < p.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; p[i] = s >> 16; } return (x, y, n) => p[((((x % n) + n) % n) * 251 + (((y % n) + n) % n) * 57 + n * 7) & 65535] / 255; })();

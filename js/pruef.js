@@ -1,7 +1,7 @@
 // Prüft Lösungen: Ausgabe, Codemuster, Zeichnungen, Tasten, Klicks, Webseiten.
 import { teste } from './lauf.js';
 import { TASTEN } from './buehne.js';
-import { webtest } from './web.js';
+import { webtest, jsSeite, jsWarte } from './web.js';
 export const glatt = s => String(s).replace(/\r/g, '').split('\n').map(z => z.trimEnd()).join('\n').replace(/\n+$/, '');
 const re = s => { const m = /^\/(.*)\/([a-z]*)$/.exec(s.trim()); return m ? new RegExp(m[1], m[2] + (m[2].includes('m') ? '' : 'm')) : new RegExp(s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); };
 export const ohneKommentar = (c, l) => l === 'py' ? c.replace(/("""|''')[\s\S]*?\1/g, '""').replace(/^([^"'#\n]*(?:"[^"\n]*"[^"'#\n]*|'[^'\n]*'[^"'#\n]*)*)#.*$/gm, '$1') : l === 'cpp' ? c.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/.*$/gm, '$1') : l === 'lua' ? c.replace(/--\[\[[\s\S]*?\]\]/g, '').replace(/--.*$/gm, '') : c.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -16,7 +16,7 @@ export async function pruefe(lv, src, { schnell = false } = {}) {
   const l = lv.lang, R = [], rein = ohneKommentar(src, l), regeln = lv.regeln, faelle = regeln.filter(r => r[0].startsWith('ein ')).map(r => r[0].slice(4).split('\\n')); const text = ['text', 'html', 'bild'].includes(lv.art); let lauf = null;
   const add = (label, ok, info) => R.push({ label, ok: !!ok, info: ok ? '' : info || '' });
   for (const [a, msg] of regeln) if (a.startsWith('code ')) add(msg || 'Code enthält ' + a.slice(5), re(a.slice(5)).test(rein), msg); else if (a.startsWith('nicht ')) add(msg || 'Code enthält nicht ' + a.slice(6), !re(a.slice(6)).test(rein), msg);
-  if (l === 'web') { const js = regeln.filter(r => /^(js|el|anzahl|stil) /.test(r[0])); const e = await webtest(src, js.map(([a]) => a)); js.forEach(([a, m], i) => add(m || a, e.r?.[i]?.[0], e.r?.[i]?.[1])); if (e.err) add('Keine Fehler im Skript', false, e.err); return { R, lauf: { out: e.log || '', err: null } }; }
+  if (l === 'web') { const js = regeln.filter(r => /^(js|el|anzahl|stil) /.test(r[0])); const nurJs = lv.art === 'js', e = nurJs ? await webtest(jsSeite(src), js.map(([a]) => a), jsWarte(src)) : await webtest(src, js.map(([a]) => a)); if (nurJs && e.err) { add('Programm läuft ohne Fehler', false, ''); return { R, lauf: { out: e.log || '', err: e.err } }; } if (nurJs && lv.aus && !regeln.some(r => r[0] === 'egal')) { const ist = glatt(e.log), soll = glatt(lv.aus[0]); add('Die Ausgabe stimmt', ist === soll, ist === soll ? '' : unterschied(ist, soll)); } if (nurJs) for (const [a, m] of regeln) if (a.startsWith('enthaelt ')) add(m || 'Ausgabe enthält ' + a.slice(9), re(a.slice(9)).test(e.log)); js.forEach(([a, m], i) => add(m || a, e.r?.[i]?.[0], e.r?.[i]?.[1])); if (e.err) add('Keine Fehler im Skript', false, e.err); return { R, lauf: { out: e.log || '', err: null } }; }
   const basis = { lang: l, src, welt: l === 'lua' ? weltart(lv.art, src) : undefined };
   const asserts = regeln.filter(r => r[0].startsWith('test ')).map(r => r[0].slice(5));
   if (text) {
