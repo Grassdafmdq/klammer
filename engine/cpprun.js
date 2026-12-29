@@ -1,0 +1,33 @@
+// Führt ein übersetztes C++-Programm aus: kleine WASI-Schicht und die Zeichenbefehle für raylib.h.
+import { Bruecke, Halt, breite } from './bruecke.js';
+class Exit extends Error { constructor(c) { super('exit'); this.code = c; } }
+const hex = c => { c >>>= 0; const h = n => n.toString(16).padStart(2, '0'); return '#' + h(c & 255) + h((c >> 8) & 255) + h((c >> 16) & 255) + ((c >>> 24) === 255 ? '' : h(c >>> 24)); };
+onmessage = async ev => {
+  const o = ev.data, k = new Bruecke(o); let mem, ops = [], close = false, dt = 1 / 60, ended = false, seed = o.test ? 7 : (Math.random() * 4e9) >>> 0, inbuf = new Uint8Array(0), eof = false, errOut = '', n3 = 0, win = false;
+  const u8 = () => new Uint8Array(mem.buffer), dv = () => new DataView(mem.buffer), d8 = new TextDecoder(), dOut = new TextDecoder(), e8 = new TextEncoder(); const cstr = p => { const b = u8(); let q = p; while (b[q]) q++; return d8.decode(b.slice(p, q)); };
+  const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const wasi = {
+    args_sizes_get: (a, b) => (dv().setUint32(a, 1, true), dv().setUint32(b, 5, true), 0), args_get: (a, b) => (dv().setUint32(a, b, true), u8().set(e8.encode('main\0'), b), 0), environ_sizes_get: (a, b) => (dv().setUint32(a, 0, true), dv().setUint32(b, 0, true), 0), environ_get: () => 0,
+    clock_time_get: (id, p, out) => (dv().setBigUint64(out, BigInt(Math.round((id === 0 ? k.date() : k.ms()) * 1e6)), true), 0), clock_res_get: (id, out) => (dv().setBigUint64(out, 1000n, true), 0),
+    random_get: (p, n) => { const b = u8(); for (let i = 0; i < n; i++) b[p + i] = rnd() * 256; return 0; }, proc_exit: c => { throw new Exit(c); }, sched_yield: () => 0,
+    fd_write: (fd, iov, n, out) => { let t = 0; const v = dv(); for (let i = 0; i < n; i++) { const p = v.getUint32(iov + i * 8, true), l = v.getUint32(iov + i * 8 + 4, true); if (l) { const s = dOut.decode(u8().slice(p, p + l), { stream: true }); if (fd === 2) errOut += s; k.write(s, fd === 2); } t += l; } dv().setUint32(out, t, true); return 0; },
+    fd_read: (fd, iov, n, out) => { if (fd !== 0) return 8; if (!inbuf.length && !eof) { const s = k.input(''); if (s === null) eof = true; else inbuf = e8.encode(s + '\n'); } let t = 0; const v = dv(); for (let i = 0; i < n && inbuf.length; i++) { const p = v.getUint32(iov + i * 8, true), l = Math.min(v.getUint32(iov + i * 8 + 4, true), inbuf.length); u8().set(inbuf.subarray(0, l), p); inbuf = inbuf.subarray(l); t += l; } dv().setUint32(out, t, true); return 0; },
+    fd_close: () => 0, fd_seek: () => 70, fd_fdstat_get: (fd, p) => { if (fd > 2) return 8; const b = u8(); b.fill(0, p, p + 24); b[p] = 2; dv().setBigUint64(p + 8, 0xffffffdbn, true); return 0; }, fd_fdstat_set_flags: () => 0, fd_prestat_get: () => 8, fd_prestat_dir_name: () => 8, fd_filestat_get: () => 8, path_open: () => 44, path_filestat_get: () => 44,
+    poll_oneoff: (inp, out, n, ne) => { const v = dv(); let ns = 0; for (let i = 0; i < n; i++) if (v.getUint8(inp + i * 48 + 8) === 0) ns = Math.max(ns, Number(v.getBigUint64(inp + i * 48 + 24, true))); k.sleep(ns / 1e6); u8().fill(0, out, out + 32 * n); dv().setUint32(ne, n, true); return 0; },
+  };
+  const pos = v => v, kl = {
+    win: (w, h, t) => { win = true; ops.push(['w', w, h, cstr(t)]); }, should: () => (close ? 1 : 0), quit: () => { close = true; }, begin: () => { n3 = 0; }, fps: n => { if (n > 0) k.fps = Math.min(60, n); },
+    end: () => { if (n3 >= 0) ops.push(['on', n3]); const r = k.frame(ops); ops = []; if (r === 0) { ended = true; throw new Exit(0); } dt = r; }, dt: () => dt, time: () => k.ms() / 1000,
+    clear: c => { ops.push(['c', hex(c)]); }, rect: (x, y, w, h, c, lw, rad) => { ops.push(['r', x, y, w, h, hex(c), lw, rad]); }, grad: (x, y, w, h, a, b, v) => { ops.push(['gr', x, y, w, h, hex(a), hex(b), v]); }, ell: (x, y, a, b, c, lw) => { ops.push(['e', x, y, a, b, hex(c), lw]); }, line: (a, b, c, d, col, lw) => { ops.push(['l', a, b, c, d, hex(col), lw]); }, rot: (x, y, w, h, ox, oy, r, c) => { ops.push(['rr', x, y, w, h, ox, oy, r, hex(c)]); },
+    poly: (p, n, c, lw) => { ops.push(['p', [...new Float32Array(mem.buffer.slice(p, p + n * 8))], hex(c), lw, 1]); }, text: (p, x, y, s, c) => { ops.push(['t', cstr(p), x, y, s, hex(c), 0, 'mono', 1]); }, measure: (p, s) => Math.round(breite(cstr(p), s, 'monospace', true)),
+    key: (c, w) => (w === 0 ? k.held(c) : w === 1 ? k.edge.has(c) : k.up.has(c)) ? 1 : 0, anykey: () => [...k.edge][0] || 0, mouse: w => { const m = k.mouse(); return [m[0], m[1], k.dLook[0], k.dLook[1], k.dWheel][w]; }, mbtn: (b, w) => (w === 1 ? (k.clicked[b] || 0) > 0 : k.mdown(b)) ? 1 : 0, lock: v => { ops.push(['lock', v]); },
+    rand: (a, b) => { if (a > b) [a, b] = [b, a]; return a + Math.floor(rnd() * (b - a + 1)); }, seed: s => { seed = s; }, cam3: (...a) => { ops.push(['3', ...a]); }, end3: () => { ops.push(['3e']); }, cam2: (...a) => { ops.push(['m', ...a]); }, end2: () => { ops.push(['m-']); }, env: (what, a, b, c) => { ops.push(['env', what, a, b, c]); },
+    obj: (shape, x, y, z, ax, ay, az, ang, sx, sy, sz, c, mat, wire) => { const h = ang * Math.PI / 360, l = Math.hypot(ax, ay, az) || 1, s = Math.sin(h) / l; ops.push(['o', ++n3, shape, x, y, z, ax * s, ay * s, az * s, Math.cos(h), sx, sy, sz, hex(c).slice(0, 7), (c >>> 24) / 255, mat, wire]); }, line3: (a, b, c, d, e, f, col) => { ops.push(['3l', a, b, c, d, e, f, hex(col)]); }, grid: (n, s) => { ops.push(['3g', n, s]); },
+    pix: (id, p, w, h) => { ops.push(['px', id, w, h, u8().slice(p, p + w * h * 4)]); }, img: (id, sx, sy, sw, sh, x, y, w, h, r, c) => { ops.push(['i', id, sx, sy, sw, sh, x, y, w, h, r, (c >>> 24) / 255]); }, beep: (f, d) => { ops.push(['snd', f, d]); },
+  };
+  let err = null, code = 0; const need = WebAssembly.Module.imports(o.module), imp = { wasi_snapshot_preview1: new Proxy(wasi, { get: (t, p) => t[p] || (() => 52) }), kl };
+  for (const n of need) if (n.module === 'wasi_snapshot_preview1' && !wasi[n.name]) wasi[n.name] = () => 52;
+  try { const inst = await WebAssembly.instantiate(o.module, imp); mem = inst.exports.memory; k.t0 = k.last = performance.now(); inst.exports._start(); }
+  catch (x) { if (x instanceof Exit) code = x.code; else if (!(x instanceof Halt)) err = errOut.trim() || String(x.message || x); }
+  if (err === null && code && errOut.includes('assertion')) err = errOut.trim(); if (!ended && ops.length && !o.test) postMessage({ t: 'f', ops }); if (o.test && ops.length && !ended) k.frames.push(ops); k.flush(); postMessage({ t: 'ende', out: k.out, err, code, frames: o.test ? k.frames : null, win });
+};

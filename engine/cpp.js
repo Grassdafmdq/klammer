@@ -1,0 +1,28 @@
+// C++: übersetzt mit Clang (WebAssembly) und startet das fertige Programm in einem eigenen Worker.
+import { laden } from './bruecke.js';
+const V = n => new URL('../vendor/cpp/' + n, import.meta.url), PCHV = 'klammer-pch-3';
+let clangM, lldM, inc, lib, pch, Clang, LLD, raylib, ready;
+const HEAD = ['iostream', 'string', 'vector', 'map', 'unordered_map', 'set', 'algorithm', 'memory', 'functional', 'cmath', 'cstdlib', 'cstdio', 'ctime', 'cstdint', 'sstream', 'iomanip', 'array', 'numeric', 'optional', 'queue', 'stack', 'random', 'utility', 'string_view', 'list', 'cassert', 'climits', 'tuple', 'variant'].map(h => `#include <${h}>\n`).join('');
+function* tar(u8) { const d = new TextDecoder(); let o = 0; while (o + 512 <= u8.length) { const name = d.decode(u8.subarray(o, o + 100)).replace(/\0.*$/s, ''); if (!name) return; const size = parseInt(d.decode(u8.subarray(o + 124, o + 136)), 8) || 0; const pre = d.decode(u8.subarray(o + 345, o + 500)).replace(/\0.*$/s, ''); yield { name: (pre ? pre + '/' : '') + name, data: u8.subarray(o + 512, o + 512 + size) }; o += 512 + Math.ceil(size / 512) * 512; } }
+const start = async (F, m, name) => { let out = ''; const w = d => { out += d + '\n'; }; const x = await F({ thisProgram: name, printErr: w, print: w, instantiateWasm: (imp, cb) => { WebAssembly.instantiate(m, imp).then(i => cb(i, m)); return {}; } }); x.log = () => out; return x; };
+const put = (x, files) => { const dirs = new Set(); for (const f of files) { const d = '/' + f.name.slice(0, f.name.lastIndexOf('/')); if (!dirs.has(d)) { x.FS.mkdirTree(d); dirs.add(d); } x.FS.writeFile('/' + f.name, f.data, { canOwn: true }); } };
+const args = (extra, input, out, lang) => ['-cc1', '-triple', 'wasm32-unknown-wasi', ...extra, '-disable-free', '-clear-ast-before-backend', '-disable-llvm-verifier', '-discard-value-names', '-main-file-name', 'main.cpp', '-mrelocation-model', 'static', '-mframe-pointer=none', '-ffp-contract=on', '-fno-finite-loops', '-fno-rounding-math', '-mconstructor-aliases', '-target-cpu', 'generic', '-fvisibility=hidden', '-debugger-tuning=gdb', '-fdebug-compilation-dir=/', '-resource-dir', '/lib/clang/20', '-internal-isystem', '/klammer', '-internal-isystem', '/include/wasm32-wasi/c++/v1', '-internal-isystem', '/include/c++/v1', '-internal-isystem', '/lib/clang/20/include', '-internal-isystem', '/include/wasm32-wasi', '-internal-isystem', '/include', '-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE', '-D_WASI_EMULATED_PROCESS_CLOCKS', '-O1', '-std=c++20', '-Wall', '-Wno-unused-variable', '-Wno-unused-but-set-variable', '-Wno-missing-braces', '-Wno-unused-function', '-Wno-c99-designator', '-Wno-sign-compare', '-fdeprecated-macro', '-ferror-limit', '8', '-fgnuc-version=4.2.1', '-fskip-odr-check-in-gmf', '-o', out, '-x', lang, input];
+async function boot() {
+  const [cr, lr, sr, cj, lj, rh] = await Promise.all([laden(V('clang.wasm.gz'), 'Compiler', true), laden(V('lld.wasm.gz'), 'Linker', true), laden(V('sysroot.tar.gz'), 'Bibliotheken', true), import(V('clang.js')), import(V('lld.js')), fetch(new URL('./raylib.h', import.meta.url)).then(r => r.text())]);
+  Clang = cj.default; LLD = lj.default; raylib = new TextEncoder().encode(rh);
+  const [c, l, s] = await Promise.all([WebAssembly.compileStreaming(cr), WebAssembly.compileStreaming(lr), sr.arrayBuffer()]); clangM = c; lldM = l;
+  const files = [...tar(new Uint8Array(s))]; inc = files.filter(f => /(^|\/)include\//.test(f.name)); lib = files.filter(f => /\.(a|o)$/.test(f.name)); inc.push({ name: 'klammer/raylib.h', data: raylib }, { name: 'klammer/raymath.h', data: new TextEncoder().encode('#include "raylib.h"\n') });
+  const store = await caches.open(PCHV).catch(() => null), hit = await store?.match('/pch').catch(() => null);
+  if (hit) pch = new Uint8Array(await hit.arrayBuffer());
+  else { postMessage({ t: 'lade', was: 'Einmalige Vorbereitung', n: 1, total: 1 }); const x = await start(Clang, clangM, 'clang'); put(x, inc); x.FS.writeFile('/k.h', HEAD); if (x.callMain(args(['-emit-pch'], '/k.h', '/k.pch', 'c++-header'))) throw new Error('Vorbereitung: ' + x.log()); pch = x.FS.readFile('/k.pch'); await store?.put('/pch', new Response(pch)).catch(() => {}); }
+}
+const cache = new Map();
+async function build(src) {
+  if (cache.has(src)) return cache.get(src); const x = await start(Clang, clangM, 'clang'); put(x, inc); x.FS.writeFile('/k.h', HEAD); x.FS.writeFile('/k.pch', pch); x.FS.writeFile('/main.cpp', src);
+  let rc = x.callMain(args(['-emit-obj', '-include-pch', '/k.pch', '-fno-validate-pch'], '/main.cpp', '/main.o', 'c++')); const log = x.log(); if (rc) return { log, module: null };
+  const l = await start(LLD, lldM, 'wasm-ld'); put(l, lib); l.FS.writeFile('/main.o', x.FS.readFile('/main.o'));
+  rc = l.callMain(['-m', 'wasm32', '-L/lib/wasm32-wasi', '/lib/wasm32-wasi/crt1-command.o', '/main.o', '-lc++', '-lc++abi', '-lc', '/lib/clang/20/lib/wasm32-unknown-wasi/libclang_rt.builtins.a', '--strip-all', '-z', 'stack-size=1048576', '-o', '/a.wasm']); if (rc) return { log: log + l.log(), module: null };
+  const r = { log, module: await WebAssembly.compile(l.FS.readFile('/a.wasm')) }; cache.set(src, r); if (cache.size > 24) cache.delete(cache.keys().next().value); return r;
+}
+ready = boot(); ready.then(() => postMessage({ t: 'bereit' }), e => postMessage({ t: 'kaputt', s: String(e.message || e) }));
+onmessage = async e => { const { id, src } = e.data; try { await ready; const r = await build(src); postMessage({ t: 'gebaut', id, log: r.log, module: r.module }); } catch (x) { postMessage({ t: 'gebaut', id, log: 'Interner Fehler: ' + (x.message || x), module: null }); } };

@@ -1,0 +1,7 @@
+[
+  { "name": "Hafen", "bild": "foto/hafen.webp", "art": "Stadt", "minuten": 5, "text": "Frischer Fisch, bunte Häuser, abends Musik am Steg." },
+  { "name": "Palmenstrand", "bild": "foto/strand.webp", "art": "Meer", "minuten": 15, "text": "Weißer Sand und flaches Wasser." },
+  { "name": "Leuchtturm", "bild": "foto/leuchtturm.webp", "art": "Meer", "minuten": 40, "text": "198 Stufen, dann siehst du die ganze Insel." },
+  { "name": "Zeltplatz", "bild": "foto/lager.webp", "art": "Natur", "minuten": 60, "text": "Lagerfeuer, Sterne und kein Empfang." },
+  { "name": "Hütte am Pass", "bild": "foto/berge.webp", "art": "Natur", "minuten": 150, "text": "Suppe für alle, die es bis nach oben schaffen." }
+]
