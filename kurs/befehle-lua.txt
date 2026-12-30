@@ -60,6 +60,41 @@ local Debris = game:GetService("Debris")
 Debris:AddItem(teil, 3)
 ## teil:GetMass() | Wie schwer ein Teil ist
 print(teil:GetMass())
+## teil:UnionAsync(liste) | Verschmilzt mehrere Teile zu einem. Die alten Teile bleiben stehen, bis du sie löschst
+local ball = Instance.new("Part")
+ball.Shape = Enum.PartType.Ball
+ball.Size = Vector3.new(5, 5, 5)
+ball.Position = teil.Position + Vector3.new(0, 2, 0)
+ball.Color = Color3.fromRGB(255, 205, 60)
+local neu = teil:UnionAsync({ball})
+neu.Parent = workspace
+teil:Destroy()
+## teil:SubtractAsync(liste) | Schneidet andere Teile aus diesem Teil heraus, zum Beispiel für Türen und Löcher
+local rohr = Instance.new("Part")
+rohr.Shape = Enum.PartType.Cylinder
+rohr.Size = Vector3.new(10, 2, 2)
+rohr.CFrame = teil.CFrame
+local neu = teil:SubtractAsync({rohr})
+neu.Parent = workspace
+teil:Destroy()
+## teil:IntersectAsync(liste) | Lässt nur übrig, wo sich beide Teile überschneiden
+local ball = Instance.new("Part")
+ball.Shape = Enum.PartType.Ball
+ball.Size = Vector3.new(5, 5, 5)
+ball.CFrame = teil.CFrame
+local neu = teil:IntersectAsync({ball})
+neu.Parent = workspace
+teil:Destroy()
+## union.UsePartColor | Bei vereinten Teilen: true malt alles in der Farbe des neuen Teils an, false behält die alten Farben
+local ball = Instance.new("Part")
+ball.Shape = Enum.PartType.Ball
+ball.Size = Vector3.new(5, 5, 5)
+ball.Position = teil.Position + Vector3.new(0, 2, 0)
+local neu = teil:UnionAsync({ball})
+neu.UsePartColor = true
+neu.Color = Color3.fromRGB(60, 200, 120)
+neu.Parent = workspace
+teil:Destroy()
 ## PhysicalProperties.new(dichte, reibung, prall) | Eigenes Gewicht, eigene Reibung und Sprungkraft
 teil.CustomPhysicalProperties = PhysicalProperties.new(0.5, 0.1, 1)
 # Suchen im Baum

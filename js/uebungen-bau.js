@@ -2,10 +2,14 @@
 import { teil, ding, guiteil, gruppe, winkel } from './welt2.js';
 import { Gelaende } from '../engine/gelaende.js';
 import { setze } from './vorlagen2.js';
+import { verrechne } from './schnitt.js';
 const T = (name, p, g, farbe = '#a3a2a5', o = {}) => teil({ name, p, g, farbe, ...o });
 const neue = P => P.teile.filter(t => !/^(Baseplate|SpawnLocation)$/.test(t.name)), hell = P => P.zeit ?? 14, art = (P, a) => P.dinge.filter(d => d.art === a);
 /** kippt ein Teil? Sicht nach oben im Vergleich zum Start */
 const AUF = { lua: n => `workspace:FindFirstChild("${n}", true).CFrame.UpVector.Y`, cpp: n => `Akteur(TEXT("${n}"))->GetActorUpVector().Z` };
+/** vereint die genannten Teile so, wie es der Knopf „Vereinen“ macht */
+const vereint = (P, L, name, art = 'union') => { const r = verrechne(L, art, P, name, 'ue-' + name.toLowerCase().replace(/\W/g, '')), g = L[0].g, um = new Set(L.map(o => o.id)); P.formen = [...(P.formen || []), r.M]; P.modelle.push({ id: 'kn:' + r.M.id, nr: Math.max(999, ...P.modelle.map(m => m.nr)) + 1, n: name, g: [...g], c: [0, 0, 0], clips: [], koll: 'tri' }); P.teile = P.teile.filter(o => !um.has(o.id)); P.teile.push(teil({ name, form: 'modell', modell: 'kn:' + r.M.id, p: [...r.p], r: [...r.r], g: [...g], farbe: '#ffffff', mat: 'Plastic' })); };
+const verein = P => P.teile.map(o => (o.modell?.startsWith('kn:') ? (P.formen || []).find(f => f.id === o.modell.slice(3).split('?')[0])?.o : null)).filter(o => o?.teile);
 export const BAU = [
   { id: 'b-turm', t: 'Ein Turm', s: 'Einfügen, verschieben, färben', text: { lua: `Links in der **Toolbox** stehen die Teile. Ein Klick auf „Block“ stellt ihn vor dich.
 
@@ -59,6 +63,18 @@ Ein **Point Light** leuchtet in alle Richtungen. Es gehört an ein Teil. Damit a
   { id: 'b-haus', t: 'Ein Haus als Gruppe', s: 'Viele Teile zusammenfassen', text: `Ein Haus besteht aus vielen Teilen. Damit du es am Stück verschieben kannst, fasst du sie zu einer **Gruppe** zusammen (Strg und G).
 
 **Aufgabe:** Baue ein Haus aus mindestens 6 Teilen mit einem Dach aus Rampen und gruppiere alles. Nenne die Gruppe \`Haus\`.`, tipp: 'Ziehe mit der Maus einen Rahmen um die Teile oder klicke sie mit gedrückter Umschalttaste an.', weg: '4 Wände aus Blöcken, 2 Rampen als Dach, alles auswählen, Strg und G, Gruppe in Haus umbenennen.', mach(P) { const g = gruppe('Haus'); P.gruppen.push(g); const o = { gruppe: g.id, mat: 'Brick' }; P.teile.push(T('Wand', [-8, 5, -24], [1, 10, 16], '#d9c3a0', o), T('Wand', [8, 5, -24], [1, 10, 16], '#d9c3a0', o), T('Wand', [0, 5, -32], [16, 10, 1], '#d9c3a0', o), T('Wand', [-5.2, 5, -16], [5.6, 10, 1], '#d9c3a0', o), T('Wand', [5.2, 5, -16], [5.6, 10, 1], '#d9c3a0', o), T('Dach', [4.5, 12.5, -24], [18, 5, 9], '#8a3a2a', { ...o, form: 'rampe', r: [0, -90, 0], mat: 'RoofShingles' }), T('Dach', [-4.5, 12.5, -24], [18, 5, 9], '#8a3a2a', { ...o, form: 'rampe', r: [0, 90, 0], mat: 'RoofShingles' })); }, pruef: [['welt', 'Es gibt eine Gruppe „Haus“', P => P.gruppen.some(g => g.name === 'Haus')], ['welt', 'Darin sind mindestens 6 Teile', P => { const g = P.gruppen.find(x => x.name === 'Haus'); return g && P.teile.filter(t => t.gruppe === g.id).length >= 6; }], ['welt', 'Das Dach ist aus Rampen', P => { const g = P.gruppen.find(x => x.name === 'Haus'); return g && P.teile.some(t => t.gruppe === g.id && (t.form === 'rampe' || t.form === 'ecke')); }]] },
+  { id: 'b-fenster', t: 'Löcher ausschneiden', s: 'Aus zwei Teilen wird ein Fenster', o: { formen: [] }, teile: () => [T('Wand', [0, 5, -18], [16, 10, 1.5], '#b5533c', { mat: 'Brick' })], text: { lua: `Mit **Negieren** wird ein Teil zum Loch. Mit **Vereinen** verschmelzen alle ausgewählten Teile zu einem, und die negierten werden herausgeschnitten. In Roblox Studio heißt das Negate und Union, du findest es im Reiter „Modell“.
+
+- **Mehrere auswählen:** Umschalttaste halten und klicken. Am Handy unten auf „Mehrere“ tippen.
+- **Wieder trennen:** holt die alten Teile zurück.
+
+**Aufgabe:** Schneide in die Wand ein rundes Fenster. Stelle einen Zylinder quer in die Wand, sodass er vorn und hinten herausschaut, negiere ihn und vereine ihn mit der Wand.`, cpp: `Mit **Boolean** rechnest du Formen zusammen. Ein Actor mit dem Brush Type **Subtractive** wird dabei herausgeschnitten.
+
+- **Mehrere auswählen:** Umschalttaste halten und klicken. Am Handy unten auf „Mehrere“ tippen.
+- **Boolean, dann Union:** verschmilzt alle ausgewählten Actors.
+- **Wieder trennen:** holt die alten Actors zurück.
+
+**Aufgabe:** Schneide in die Wand ein rundes Fenster. Stelle einen Zylinder quer in die Wand, sodass er vorn und hinten herausschaut, mach ihn Subtractive und nimm Boolean, dann Union.` }, tipp: 'Der Zylinder steht am Anfang aufrecht. Drehe ihn um 90 Grad, bis er wie ein Rohr durch die Wand geht.', weg: 'Zylinder einfügen, um 90 Grad kippen und in die Wand schieben. Negieren, dann mit der Umschalttaste auch die Wand auswählen und vereinen.', mach(P) { const w = P.teile.find(t => t.name === 'Wand'), z = T('Loch', [2, 6, -18], [5, 6, 5], '#ffffff', { form: 'zylinder', r: [90, 0, 0], neg: true }); vereint(P, [w, z], 'Hauswand'); }, pruef: [['welt', 'Die Wand ist mit einem anderen Teil vereint', P => verein(P).some(o => o.teile.some(t => !t.neg && t.mat === 'Brick' && t.g[0] > 10))], ['welt', 'Das Loch ist rund', P => verein(P).some(o => o.teile.some(t => t.neg && /zylinder|kugel|kegel|kapsel/.test(t.form)))]] },
   { id: 'b-auto', t: 'Auto und Schanze', s: 'Fahren mit echter Federung', text: `Das fertige **Auto** hat vier Räder mit Federung. Beim Spielen läufst du hin, steigst mit F ein und fährst mit W, A, S und D.
 
 **Aufgabe:** Stelle das Auto auf und baue davor eine Schanze, also eine Rampe, die mindestens 6 Studs (150 cm) breit ist.`, tipp: 'Das Auto steht bei den Bausätzen.', weg: 'Bausatz „Auto zum Fahren“ einfügen. Eine Rampe etwa 30 Studs davor, breit und flach.', mach(P) { setze(P, 'auto', [10, 0, -12]); P.teile.push(T('Schanze', [10, 2, -46], [14, 4, 18], '#f57c1f', { form: 'rampe', r: [0, 180, 0], mat: 'Metal' })); }, pruef: [['welt', 'Es gibt ein Auto', P => P.teile.some(t => t.form === 'auto')], ['welt', 'Es gibt eine breite Rampe', P => P.teile.some(t => t.form === 'rampe' && Math.min(t.g[0], t.g[2]) >= 6)]] },

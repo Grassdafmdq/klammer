@@ -4,12 +4,14 @@ import { Physik } from './extra.js';
 import { Gelaende, ERDE } from './gelaende.js';
 import { weg as wegsuche } from './wegsuche.js';
 export { ladePhysik };
+/** nur für UnionAsync und Co. */
+let SB = null; export const ladeSchnitt = async () => { SB ??= await import('./schnittbau.js'); };
 const n4 = v => +v.toFixed(4), f3 = v => v.map(n4).join(' ');
 const ZST = { boden: 1, luft: 2, klettert: 3, schwimmt: 4, sitzt: 5, fliegt: 6 };
 export class LuaPhysik {
   constructor(welt) {
     this.p = new Physik({ g: welt.schwere, modelle: welt.modelle }); this.g = welt.gelaende ? Gelaende.lies(welt.gelaende) : null; this.bild = new Set(); this.ops = []; this.zst = new Map(); if (this.g) this.gelaende();
-    const g = this; this.p.wasser = (x, y, z) => g.g ? g.g.tiefe(x, y, z) : 0;
+    this.csg = new Map((welt.csg || []).map(([n, a]) => [n, a])); this.csgnr = 600000; const g = this; this.p.wasser = (x, y, z) => g.g ? g.g.tiefe(x, y, z) : 0;
   }
   gel() { return this.g ||= new Gelaende(); }
   gelaende() { for (const [nr, x, z] of this.g.holeNeu()) { const m = this.g.netz(x, z); this.p.gelaende(nr, m.v, m.i, this.g.reibung(x, z)); this.ops.push(['gl', nr, m]); } }
@@ -43,6 +45,7 @@ export class LuaPhysik {
         case '?v': aus = f3(p.tempoVon(n(1))); break; case '?m': aus = n4(p.gesamtmasse(n(1))) + ' ' + n4(p.masse(n(1))); break; case '?g': aus = f3(p.gelenkStand(n(1))); break; case '?t': aus = p.beruehrt(n(1)).join(','); break; case '?b': aus = p.verbundVon(n(1)).join(','); break;
         case '?e': aus = p.explosion(v(1), n(4), n(5), n(6)).map(e => e[0] + ' ' + n4(e[1])).join('\n'); break; case '?z': { const s = p.zerbrich(n(1), n(2), a[3].split(',').map(Number), a[4] !== '' ? v(4) : null, n(7)); aus = s.map(x => [x.id, x.form, f3(x.p), f3(x.q), f3(x.s)].join(' ')).join('\n'); break; }
         case '?w': { const r = wegsuche(p, v(1), v(4), { r: n(7) || 1, h: n(8) || 5, sprung: a[9] !== '0', ohne: new Set((a[10] || '').split(',').map(Number)) }); aus = (r.ok ? '1' : '0') + '\n' + r.punkte.map(x => x.map(n4).join(' ')).join('\n'); break; }
+        case '?u': { const o = JSON.parse(a.slice(1).join('\t')), r = SB?.baue(o.L, o.art, this.csg); if (!r) { aus = ''; break; } if (r.leer) { aus = 'leer'; break; } const nr = ++this.csgnr; this.csg.set(nr, r.alt); p.modelle[nr] = r.kol; this.ops.push(['kform', nr, r.r]); aus = [nr, f3(r.c), f3(r.g), r.n].join(' '); break; }
         case '?h': { const g = this.g; aus = g ? String(g.hoehe(n(1), n(3)) ?? '') + ' ' + g.stoff(n(1), n(2), n(3)) : ' Air'; break; }
       }
     } return aus;

@@ -463,6 +463,29 @@ end
 +	treffer.Instance.Color = Color3.fromRGB(0, 255, 0)
 +end`, pruef: [['aus', '„Wand“ steht in der Ausgabe', /Wand/], ['lauf', 'Die Wand ist grün', 'workspace.Wand.Color == Color3.fromRGB(0, 255, 0)'], ['code', 'Du benutzt Raycast', /:\s*Raycast\s*\(/]] },
 
+  { id: 'l-tunnel', st: 3, t: 'Tunnel durch den Fels', s: 'SubtractAsync', bilder: 60, foto: { von: [.3, .3, 1], nah: .72 }, teile: () => [T('Fels', [0, 7, -22], [30, 14, 10], '#8a8781', { mat: 'Slate' }), T('Schatz', [0, 2, -40], [4, 4, 4], '#ffd43b', { mat: 'Neon' })], an: 'Fels', name: 'Bohren', text: `Mit \`SubtractAsync\` schneidest du per Code ein Teil aus einem anderen heraus. Du bekommst ein neues Teil zurück. Das alte musst du selbst löschen.
+
+\`\`\`lua
+local neu = kiste:SubtractAsync({kugel})
+neu.Parent = workspace
+kiste:Destroy()
+\`\`\`
+
+In den geschweiften Klammern steht eine Liste, es dürfen auch mehrere Teile sein.
+
+**Aufgabe:** Bohre einen Tunnel mitten durch den Fels, damit man zum Schatz laufen kann. Der Bohrer ist schon fertig. Nenne das neue Teil \`Tunnel\` und lösche den alten Fels.`, tipp: 'Der Fels ruft SubtractAsync auf, der Bohrer steht in der Liste: `fels:SubtractAsync({bohrer})`.', code: `local fels = script.Parent
+
+local bohrer = Instance.new("Part")
+bohrer.Shape = Enum.PartType.Cylinder
+bohrer.Size = Vector3.new(20, 9, 9)
+bohrer.CFrame = CFrame.new(0, 3, -22) * CFrame.Angles(0, math.rad(90), 0)
+
++local tunnel = fels:SubtractAsync({bohrer})
++tunnel.Name = "Tunnel"
++tunnel.Parent = workspace
++fels:Destroy()
+-- Bohre hier den Tunnel`, pruef: [['lauf', 'Es gibt ein Teil mit dem Namen „Tunnel“', 'workspace:FindFirstChild("Tunnel") ~= nil and workspace.Tunnel:IsA("BasePart")'], ['lauf', 'Durch die Mitte ist der Weg frei', 'workspace:FindFirstChild("Tunnel") ~= nil and workspace:Raycast(Vector3.new(0, 3, -10), Vector3.new(0, 0, -24)) == nil'], ['lauf', 'Der alte Fels ist weg', 'workspace:FindFirstChild("Fels") == nil'], ['code', 'Du hast SubtractAsync benutzt', /:\s*SubtractAsync\s*\(/]] },
+
   { id: 'l-band', st: 3, t: 'Förderband', s: 'Bewegte Oberfläche', bilder: 200, teile: () => [T('Band', [0, 1, -14], [30, 2, 6], '#30343a', { mat: 'DiamondPlate' }), T('Kiste', [-12, 4, -14], [3, 3, 3], '#b07a45', { anker: false, mat: 'WoodPlanks' })], an: 'Band', name: 'Band', text: `Ein verankertes Teil bewegt sich nicht. Gibst du ihm trotzdem ein Tempo, schiebt seine Oberfläche alles, was darauf liegt.
 
 **Aufgabe:** Lass das Band mit Tempo 10 nach rechts (plus X) laufen, sodass die Kiste mitfährt.`, tipp: '`band.AssemblyLinearVelocity = Vector3.new(10, 0, 0)`', code: `local band = script.Parent

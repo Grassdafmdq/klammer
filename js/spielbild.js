@@ -11,8 +11,8 @@ export class SpielBild {
   aus() { Ton.stille(); } weg() { this.aus(); this.sz.weg(); }
   bildadresse(n) { let a = this.adr.get(n); if (!a) { a = bildtextur(n, () => this.adr.delete(n)).image.toDataURL(); this.adr.set(n, a); } return a; }
   bild(ops, stumm) {
-    const sz = this.sz, b = this.b; let D = null; const li = []; sz.geodrin = false; for (const o of ops) if (o[0] === 'geo') sz.geo(o[1], o[2], o[3]); for (const o of ops) switch (o[0]) {
-      case 'rbx': this.text(o[1]); break; case 'geo': break;
+    const sz = this.sz, b = this.b; let D = null; const li = []; sz.geodrin = false; for (const o of ops) if (o[0] === 'geo') sz.geo(o[1], o[2], o[3]); else if (o[0] === 'kform' && b.knvorlage) sz.vorlage(o[1], b.knvorlage(o[2])); for (const o of ops) switch (o[0]) {
+      case 'rbx': this.text(o[1]); break; case 'geo': case 'kform': break;
       case 'P': { const a = o[1]; for (let i = 0; i + 7 < a.length; i += 8) { const t = sz.t.get(a[i]); if (!t) continue; t.p = [a[i + 1], a[i + 2], a[i + 3]]; t.q = [a[i + 4], a[i + 5], a[i + 6], a[i + 7]]; sz.lageNeu(t); if (t.licht) sz.lichtneu = true; } break; }
       case 'weich': for (const w of o[1]) sz.fxe.weichkoerper(w); break; case 'weichweg': for (const id of o[1]) sz.fxe.weichWeg(id); break; case 'gl': sz.land.setze(o[1], o[2]); break;
       case '3l': li.push(o); break; case 'snd': break; case 'w': b.title = o[3]; break; case 'lock': b.sperre(!!o[1]); break; case 'cur': break;
@@ -24,7 +24,7 @@ export class SpielBild {
   ton(o) { if (this.b.still) return; const t = o.t && this.sz.t.get(o.t); Ton.spiele({ ...o, p: t ? t.p : o.p || null }); }
   text(s) {
     const sz = this.sz, b = this.b; for (const z of s.split('\n')) { const a = z.split('\t'), rest = () => JSON.parse(z.slice(z.indexOf('\t') + 1)), rest2 = () => JSON.parse(z.slice(z.indexOf('\t', z.indexOf('\t') + 1) + 1)); switch (a[0]) {
-      case 'o': sz.teil(+a[1], { form: +a[2], p: [+a[3], +a[4], +a[5]], q: [+a[6], +a[7], +a[8], +a[9]], s: [Math.max(.001, +a[10]), Math.max(.001, +a[11]), Math.max(.001, +a[12])], farbe: a[13], deck: +a[14], stoff: a[15], glanz: +a[16], schatten: a[17] === '1', klick: +a[18], name: a[19], x: a[20] ? JSON.parse(a[20]) : null, attr: a[21] ? JSON.parse(a[21]) : null }); break;
+      case 'o': sz.teil(+a[1], { form: +a[2], p: [+a[3], +a[4], +a[5]], q: [+a[6], +a[7], +a[8], +a[9]], s: [Math.max(.001, +a[10]), Math.max(.001, +a[11]), Math.max(.001, +a[12])], farbe: a[13].replace('!', ''), nurfarbe: a[13][0] === '!', deck: +a[14], stoff: a[15], glanz: +a[16], schatten: a[17] === '1', klick: +a[18], name: a[19], x: a[20] ? JSON.parse(a[20]) : null, attr: a[21] ? JSON.parse(a[21]) : null }); break;
       case 'x': sz.loesche(+a[1]); break; case 'fx': { const f = rest2(); if (f.k === 'Humanoid') { this.namensweg(+a[1]); this.namen.set(+a[1], f); } else sz.fx(+a[1], f); break; } case 'fw': this.namensweg(+a[1]); sz.fxWeg(+a[1]); break;
       case 'L': sz.lichtwerte(rest()); break; case 'K': sz.kamera([+a[1], +a[2], +a[3]], [+a[4], +a[5], +a[6], +a[7]], +a[8]); break; case 'lock': b.sperre(a[1] === '1'); break; case 'g': b.guiJson = rest(); b.baue(); break;
       case 'W': this.leiste(rest()); break; case 'pp': { const t = b.hud.querySelector('.taste'); t?.style.setProperty('--f', +a[1]); break; } case 'n': this.meldung(rest()); break; case 'bl': this.blase(+a[1], a.slice(2).join(' ')); break;
