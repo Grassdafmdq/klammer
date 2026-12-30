@@ -179,6 +179,7 @@ export function cpp(P, lager = {}) {
     const zl = { n: o.name, form: sicht, p: UE.p(o.p, cm), q: UE.q(quat(o.r)), g: frei ? [100, 100, 100].map(v => v * (o.form === 'figur' ? FIGURSKALA(o) : o.g[2] / 14)) : UE.g(groesse(o), cm), farbe: o.farbe, stoff: o.mat === 'Plastic' && o.form === 'modell' ? 'Plastic' : o.mat, deck: o.durch >= 1 || vol ? 0 : 1 - o.durch, glanz: o.glanz || 0, bits: (o.anker || frei || o.form === 'punkt' ? 1 : 0) | (o.fest && !vol && o.form !== 'punkt' ? 2 : 0) | (!o.fest || vol ? 4 : 0) | (o.schatten !== false && o.durch < 1 && !vol ? 8 : 0) | (o.form === 'modell' && o.mat === 'Plastic' ? 32 : 0), tags: taglist(o), klasse, werte: text(o.werte || {}), id: num.get(o.id) };
     if (o.vorlage) { if (kn.has(o.klasse)) vorlagen.push(zl); continue; } zeilen.push(zl); if (o.form === 'start') zeilen.push({ ...zl, n: 'PlayerStart', form: -1, p: UE.p([o.p[0], o.p[1] + o.g[1] / 2 + 98 / cm * (cm === 100 ? 2 : 1), o.p[2]], cm), g: [100, 100, 100], klasse: 'APlayerStart', werte: '', id: 0 });
   }
+  for (const o of P.teile) if (o.x && !o.vorlage && num.has(o.id) && !werkzeug.has(o.gruppe)) B(o.id, 'Material', 'Material', { Metallic: o.x[0] ?? -1, Roughness: o.x[1] ?? -1, Emissive: o.x[2] || 0, Tiling: o.x[3] || 0, Normal: o.x[4] ?? -1 });
   for (const d of P.dinge) {
     const D = DINGE[d.art], o = P.teile.find(t => t.id === d.an); if (!D || !o || o.vorlage || D.nur === 'lua') continue; const w = dwerte(d); if (D.ue) { const [a, x] = D.ue(w, cm, o); B(d.an, a, d.name, x); continue; }
     if (D.gel) {
