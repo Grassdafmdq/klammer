@@ -202,10 +202,12 @@ export function cpp(P, lager = {}) {
 }
 export const programm = (P, lager) => (P.lang === 'cpp' ? cpp(P, lager) : luau(P, lager));
 
+/** Im alten Studio lief Tick immer, in Unreal und im neuen nur mit bCanEverTick. Fehlt es, kommt es in den Konstruktor. */
+const mitTick = c => (/bCanEverTick/.test(c) ? c : c.replace(/(class\s+(\w+)\s*(?:final\s*)?:\s*public\s+\w+\s*\{)([\s\S]*?\n\};)/g, (g, kopf, n, rest) => { if (!/\bvoid\s+Tick\s*\(/.test(rest)) return g; const k = new RegExp(`((?:^|[\\s;}])${n}\\s*\\(\\s*\\)[^;{]*\\{)`); return kopf + (k.test(rest) ? rest.replace(k, '$1 PrimaryActorTick.bCanEverTick = true;') : rest.replace(/GENERATED_BODY\s*\(\s*\)/, `$&\n\npublic:\n    ${n}()\n    {\n        PrimaryActorTick.bCanEverTick = true;\n    }`)); }));
 /** altes Studiospiel als Kopie im neuen Format */
 export function umstellen(A) {
   const F0 = { block: 'block', kugel: 'kugel', zylinder: 'zylinder', rampe: 'rampe', start: 'start' }, P = neu(A.name, [], { zeit: A.zeit, schwere: A.schwere, ueg: A.schwere * 100, cm: 100, killz: -100, lang: A.lang, licht: {} }), ids = new Map(); for (const o of A.teile) { const n = teil({ form: F0[o.form], name: o.name, p: [...o.p], g: [...o.g], r: [...o.r], farbe: o.farbe, mat: o.mat, anker: o.anker, fest: o.fest, durch: o.durch, tags: o.tags, vorlage: o.vorlage, klasse: o.klasse }); ids.set(o.id, n.id); P.teile.push(n); if (o.licht > 0) P.dinge.push(ding('PointLight', n.id, { Range: o.licht, Color: o.farbe, Shadows: false })); }
-  P.lua = A.lua.map(s => ({ ...s, id: neueId('s'), an: ids.get(s.an) || (s.art === 'modul' ? '@RS' : '@SSS') })); P.cpp = A.cpp.map(s => ({ ...s, id: neueId('s'), code: s.code })); return P;
+  P.lua = A.lua.map(s => ({ ...s, id: neueId('s'), an: ids.get(s.an) || (s.art === 'modul' ? '@RS' : '@SSS') })); P.cpp = A.cpp.map(s => ({ ...s, id: neueId('s'), code: mitTick(s.code) })); return P;
 }
 
 // Datei für das echte Roblox Studio ---------------------------------------------------------------------------------------
