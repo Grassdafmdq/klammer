@@ -1,6 +1,7 @@
 // Klammer-Studio, C++ im Stil von Unreal: Rechnen, Texte, Behälter, Delegates.
 // Namen und Einheiten wie in Unreal (X vorn, Y rechts, Z oben, Maße in Zentimetern). Der Code ist selbst geschrieben und viel kleiner als das Original.
-#pragma once
+#ifndef KL_UE_KERN
+#define KL_UE_KERN
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
@@ -212,3 +213,4 @@ template <class R, class... A> struct TDelegate { std::function<R(A...)> F; cons
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(N, A, a, B, b, C, c, D, d) typedef TMulticastDelegate<A, B, C, D> N;
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(N, A, a, B, b, C, c, D, d, E, e) typedef TMulticastDelegate<A, B, C, D, E> N;
 #define DECLARE_DYNAMIC_MULTICAST_DELEGATE_SixParams(N, A, a, B, b, C, c, D, d, E, e, F, f) typedef TMulticastDelegate<A, B, C, D, E, F> N;
+#endif

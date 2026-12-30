@@ -1,5 +1,6 @@
 // Klammer-Studio, C++ im Stil von Unreal: Akteure, Figuren, Steuerung, Spielregeln und die Welt.
-#pragma once
+#ifndef KL_UE_AKTEURE
+#define KL_UE_AKTEURE
 #include "objekte.h"
 // Tasten ------------------------------------------------------------------------------------------
 struct FKey { int C = 0; bool operator==(const FKey& o) const { return C == o.C; } bool operator!=(const FKey& o) const { return C != o.C; } bool IsValid() const { return C != 0; } FString GetDisplayName() const; FString ToString() const { return GetDisplayName(); } };
@@ -101,3 +102,4 @@ inline UWorld GKlWelt; typedef UWorld ULevel; class UGameViewportClient : public
 inline UWorld* UObject::GetWorld() const { return &GKlWelt; } inline UWorld* AActor::GetWorld() const { return &GKlWelt; } inline UWorld* UActorComponent::GetWorld() const { return &GKlWelt; } inline FTimerManager& AActor::GetWorldTimerManager() const { return GKlWelt.Uhren; } inline UGameInstance* AActor::GetGameInstance() const { return GKlWelt.Instanz; } inline float AActor::GetGameTimeSinceCreation() const { return (float)(GKlWelt.Zeit - KlGeburt); } inline float AGameStateBase::GetServerWorldTimeSeconds() const { return (float)GKlWelt.Zeit; } inline FTimerManager& UGameInstance::GetTimerManager() const { return GKlWelt.Uhren; } inline APlayerController* UGameInstance::GetFirstLocalPlayerController() const { return GKlWelt.PC; }
 template <class T> struct TActorIterator { size_t i = 0; UClass* K; TActorIterator(UWorld*, UClass* k = nullptr) : K(k) { such(); } void such() { auto& A = GKlWelt.Alle; while (i < A.size() && (A[i]->KlTot || !dynamic_cast<T*>(A[i]) || (K && !A[i]->IsA(K)))) i++; } explicit operator bool() const { return i < GKlWelt.Alle.size(); } void operator++() { i++; such(); } void operator++(int) { i++; such(); } T* operator*() const { return dynamic_cast<T*>(GKlWelt.Alle[i]); } T* operator->() const { return **this; } };
 template <class T> struct TActorRange { std::vector<T*> V; TActorRange(UWorld*, UClass* k = nullptr) { for (auto a : GKlWelt.Alle) if (!a->KlTot) if (auto t = dynamic_cast<T*>(a)) if (!k || a->IsA(k)) V.push_back(t); } auto begin() { return V.begin(); } auto end() { return V.end(); } };
+#endif

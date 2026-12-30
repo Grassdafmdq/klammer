@@ -1,5 +1,6 @@
 // Klammer-Studio, C++ im Stil von Unreal: Bibliotheken, Oberflächen (UMG), Speichern, Zeitleisten, Debug-Zeichnen.
-#pragma once
+#ifndef KL_UE_HELFER
+#define KL_UE_HELFER
 #include "akteure.h"
 struct FKlMeldung { int Key; double Rest; FColor F; FString T; }; class UEngine : public UObject { public: std::vector<FKlMeldung> M; void AddOnScreenDebugMessage(int k, float s, FColor f, const FString& t, bool = true, const FVector2D& = {1, 1}) { if (k >= 0) for (auto& m : M) if (m.Key == k) { m = {k, s, f, t}; return; } M.insert(M.begin(), {k, s, f, t}); if (M.size() > 14) M.pop_back(); } void ClearOnScreenDebugMessages() { M.clear(); } UWorld* GetWorldFromContextObject(const UObject*) const { return &GKlWelt; } KL_KLASSE(UEngine, UObject) }; inline UEngine GKlEngine; inline UEngine* GEngine = &GKlEngine;
 void KlLog(const char* art, const FString& t);
@@ -56,3 +57,4 @@ struct FGeometry {}; class UUserWidget : public UWidget { public: UWidgetTree* W
 enum class EWidgetSpace { World, Screen }; class UWidgetComponent : public UKlFx { public: UUserWidget* W = nullptr; UClass* K = nullptr; FVector2D G{500, 500}; EWidgetSpace Raum = EWidgetSpace::Screen; void SetWidgetClass(UClass* k) { K = k; } void SetWidget(UUserWidget* w) { W = w; if (w) w->KlBereite(); GKlWelt.Guineu = true; } UUserWidget* GetUserWidgetObject() const { return W; } UUserWidget* GetWidget() const { return W; } void SetDrawSize(FVector2D g) { G = g; } void SetWidgetSpace(EWidgetSpace r) { Raum = r; } void BeginPlay() override; void KlSende() override; void KlLage() override {} void KlAus() override; KL_KLASSE(UWidgetComponent, UKlFx) };
 // Studio → C++ --------------------------------------------------------------------------------------------
 struct FKlModell { const char* n; int form; double g[3]; const char* clips; }; void KlModelle(const FKlModell* m); void KlBauteil(const char* teil, const char* art, const char* name, const char* werte); namespace Kl { void lauf(const FKlZeile* z, void (*nachher)()); extern uint32_t Punkte; }
+#endif
