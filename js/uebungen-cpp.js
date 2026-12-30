@@ -20,7 +20,7 @@ const TICK = n => `    A${n}()
 const block = (n, k, f = '#2352e8', o = {}) => ({ teile: () => [T(n, [0, 3, -14], [6, 6, 6], f, o)], an: { [n]: 'A' + k } });
 export const CPP = [
   // Erste Schritte ---------------------------------------------------------------------------------------------------
-  { id: 'c-hallo', st: 1, t: 'Hallo Welt', s: 'UE_LOG und BeginPlay', ...block('Block', 'Hallo'), name: 'Hallo', text: `In Unreal gehört Code zu einer **Klasse**. Die Klasse \`AHallo\` steckt schon im Block. \`BeginPlay\` läuft einmal, wenn das Spiel startet.
+  { id: 'c-hallo', bild: false, st: 1, t: 'Hallo Welt', s: 'UE_LOG und BeginPlay', ...block('Block', 'Hallo'), name: 'Hallo', text: `In Unreal gehört Code zu einer **Klasse**. Die Klasse \`AHallo\` steckt schon im Block. \`BeginPlay\` läuft einmal, wenn das Spiel startet.
 
 \`UE_LOG\` schreibt in das **Output Log** unten.
 
@@ -35,7 +35,7 @@ UE_LOG(LogTemp, Display, TEXT("Guten Morgen"));
 +        UE_LOG(LogTemp, Display, TEXT("Hallo Welt"));
     }`), pruef: [['aus', 'Im Output Log steht „Hallo Welt“', /Hallo Welt/]] },
 
-  { id: 'c-variable', st: 1, t: 'Rechnen mit Typen', s: 'int32, float und %d', ...block('Block', 'Rechner'), name: 'Rechner', text: `In C++ hat jeder Wert einen **Typ**: \`int32\` ist eine ganze Zahl, \`float\` eine Kommazahl, \`bool\` ist wahr oder falsch.
+  { id: 'c-variable', bild: false, st: 1, t: 'Rechnen mit Typen', s: 'int32, float und %d', ...block('Block', 'Rechner'), name: 'Rechner', text: `In C++ hat jeder Wert einen **Typ**: \`int32\` ist eine ganze Zahl, \`float\` eine Kommazahl, \`bool\` ist wahr oder falsch.
 
 Im Text stehen Platzhalter: \`%d\` für ganze Zahlen, \`%f\` für Kommazahlen. \`%.1f\` zeigt eine Stelle nach dem Komma.
 
@@ -498,7 +498,7 @@ DrawRect(FLinearColor::Red, 40.f, 80.f, 200.f, 20.f);
 +        DrawRect(FLinearColor::Green, 40.f, 90.f, Zeit * 20.f, 16.f);
     }`, 'AHUD'), pruef: [['code', 'Du schreibst „Zeit: “', /DrawText\s*\(\s*[\s\S]*Zeit: /], ['code', 'Es gibt einen Balken', /DrawRect\s*\(/], ['code', 'Der Balken wächst mit der Zeit', /DrawRect[^;]*Zeit/]] },
 
-  { id: 'c-tmap', st: 4, t: 'Laden mit Preisen', s: 'TMap', ...block('Laden', 'Laden', '#f57c1f'), name: 'Laden', text: `Eine \`TMap\` ist ein Wörterbuch: Zu jedem **Schlüssel** gehört ein **Wert**. \`Find\` gibt einen Zeiger auf den Wert oder \`nullptr\`, wenn es den Schlüssel nicht gibt.
+  { id: 'c-tmap', bild: false, st: 4, t: 'Laden mit Preisen', s: 'TMap', ...block('Laden', 'Laden', '#f57c1f'), name: 'Laden', text: `Eine \`TMap\` ist ein Wörterbuch: Zu jedem **Schlüssel** gehört ein **Wert**. \`Find\` gibt einen Zeiger auf den Wert oder \`nullptr\`, wenn es den Schlüssel nicht gibt.
 
 \`\`\`cpp
 if (int32* Preis = Preise.Find(TEXT("Apfel")))
@@ -535,7 +535,7 @@ if (int32* Preis = Preise.Find(TEXT("Apfel")))
 +        }
     }`), pruef: [['aus', 'Das Schwert ist gekauft', /Gekauft: Schwert, Rest 20/], ['aus', 'Für den Schild reicht es nicht', /Geht nicht: Schild/], ['aus', 'Einen Drachen gibt es nicht', /Geht nicht: Drache/]] },
 
-  { id: 'c-speichern', st: 4, t: 'Spielstand speichern', s: 'USaveGame', ...block('Speicher', 'Speicher', '#43a047'), name: 'Speicher', text: `Ein Spielstand ist eine eigene Klasse, die von \`USaveGame\` kommt. Unreal schreibt sie unter einem Namen, dem **Slot**, auf die Platte.
+  { id: 'c-speichern', bild: false, st: 4, t: 'Spielstand speichern', s: 'USaveGame', ...block('Speicher', 'Speicher', '#43a047'), name: 'Speicher', text: `Ein Spielstand ist eine eigene Klasse, die von \`USaveGame\` kommt. Unreal schreibt sie unter einem Namen, dem **Slot**, auf die Platte.
 
 - \`UGameplayStatics::DoesSaveGameExist(Slot, 0)\`
 - \`UGameplayStatics::LoadGameFromSlot(Slot, 0)\`

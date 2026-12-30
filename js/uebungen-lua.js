@@ -3,7 +3,7 @@ import { teil, ding, guiteil, gruppe } from './welt2.js';
 const T = (name, p, g, farbe = '#a3a2a5', o = {}) => teil({ name, p, g, farbe, ...o });
 export const LUA = [
   // Erste Schritte ---------------------------------------------------------------------------------------------------
-  { id: 'l-hallo', st: 1, t: 'Hallo Welt', s: 'Der erste Befehl: print', text: `Ein **Skript** ist eine Liste von Befehlen. Roblox arbeitet sie von oben nach unten ab, sobald du Play drückst.
+  { id: 'l-hallo', bild: false, st: 1, t: 'Hallo Welt', s: 'Der erste Befehl: print', text: `Ein **Skript** ist eine Liste von Befehlen. Roblox arbeitet sie von oben nach unten ab, sobald du Play drückst.
 
 \`print\` schreibt etwas in die **Ausgabe** unten.
 
@@ -535,7 +535,7 @@ knopf.Activated:Connect(function()
 	ruf:FireServer()
 end)` }, pruef: [['lauf', 'Nach dem Klick gibt es einen „Ball“', 'workspace:FindFirstChild("Ball") ~= nil'], ['code', 'Der Spieler ruft den Server', /:\s*FireServer\s*\(/], ['code', 'Der Server hört zu', /OnServerEvent/]] },
 
-  { id: 'l-speichern', st: 4, t: 'Punkte speichern', s: 'DataStore und pcall', name: 'Speichern', text: `Ein **DataStore** merkt sich Werte, auch wenn das Spiel endet. Weil dabei das Internet beteiligt ist, kann es schiefgehen. \`pcall\` fängt Fehler ab.
+  { id: 'l-speichern', bild: false, st: 4, t: 'Punkte speichern', s: 'DataStore und pcall', name: 'Speichern', text: `Ein **DataStore** merkt sich Werte, auch wenn das Spiel endet. Weil dabei das Internet beteiligt ist, kann es schiefgehen. \`pcall\` fängt Fehler ab.
 
 \`\`\`lua
 local ok, wert = pcall(function()
@@ -721,7 +721,7 @@ local statue = workspace:WaitForChild("Statue")
 +	kamera.CFrame = CFrame.lookAt(ort, statue.Position)
 +end)`, pruef: [['lauf', 'Die Kamera gehorcht dir', 'workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable'], ['lauf', 'Sie ist ungefähr 30 Studs entfernt', '(function() local d = workspace.CurrentCamera.CFrame.Position - workspace.Statue.Position local a = Vector3.new(d.X, 0, d.Z).Magnitude return a > 27 and a < 33 end)()'], ['lauf', 'Sie schaut zur Statue', '(function() local k = workspace.CurrentCamera.CFrame return k.LookVector:Dot((workspace.Statue.Position - k.Position).Unit) > 0.97 end)()']] },
 
-  { id: 'l-runden', st: 5, t: 'Rundensystem', s: 'Pause, Runde, von vorn', bilder: 330, name: 'Runden', text: `Viele Spiele laufen in Runden: warten, spielen, wieder warten. Ein \`StringValue\` in ReplicatedStorage sagt allen, was gerade los ist.
+  { id: 'l-runden', bild: false, st: 5, t: 'Rundensystem', s: 'Pause, Runde, von vorn', bilder: 330, name: 'Runden', text: `Viele Spiele laufen in Runden: warten, spielen, wieder warten. Ein \`StringValue\` in ReplicatedStorage sagt allen, was gerade los ist.
 
 **Aufgabe:** Immer im Wechsel: 2 Sekunden lang steht im Wert \`Status\` der Text \`Pause\`, dann 3 Sekunden lang \`Runde läuft\`. Zähle die Runden im Attribut \`Runde\` mit. In der ersten Runde ist es 1.`, tipp: 'Eine `while true do`-Schleife mit zwei Teilen. Vor der Runde: `runde += 1`.', code: `local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local status = Instance.new("StringValue")
