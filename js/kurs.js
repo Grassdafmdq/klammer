@@ -30,7 +30,7 @@ export function lies(text, l, kapnr, theorie = false) {
   zu(); return kaps;
 }
 const DATEIEN = { py: ['py1', 'py2', 'py3', 'py4'], cpp: ['cpp1', 'cpp2', 'cpp3', 'cpp4'], lua: ['lua1', 'lua2', 'lua3', 'lua4'], web: ['web1', 'web2'] };
-export const THEORIE = { py: ['tpy1', 'tpy2', 'tpy3', 'tpy4'], cpp: ['tcpp1', 'tcpp2', 'tcpp3', 'tcpp4'], lua: ['tlua1', 'tlua2', 'tlua3', 'tlua4'], web: ['tweb2', 'tweb3'] };
+export const THEORIE = { py: ['tpy1', 'tpy2', 'tpy3', 'tpy4'], cpp: ['tcpp1', 'tcpp2', 'tcpp3', 'tcpp4'], lua: ['tlua1', 'tlua2', 'tlua3', 'tlua4'], web: ['tweb1', 'tweb2', 'tweb3'] };
 const fertig = {}; let soll;
 export async function lade(l) {
   if (fertig[l]) return fertig[l]; soll ??= fetch(new URL('../kurs/soll.json', import.meta.url)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
