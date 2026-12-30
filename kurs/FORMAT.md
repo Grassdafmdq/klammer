@@ -46,3 +46,8 @@ Ohne Regel wird die Ausgabe mit der Musterlösung verglichen (`soll.json`).
 | `groesse 200,100`, `pixel x,y r>200 b<80` | berechnete Bilder |
 
 Bei Webseiten ist `% bild` ein JavaScript-Ausdruck, bei Flask ein Pfad. `% bild konsole` zeigt statt eines Bildes die Konsole.
+
+## Theorie
+Die Dateien `tpy*.md`, `tcpp*.md`, `tlua*.md` und `tweb*.md` haben dasselbe Format, nur kürzer: ein Befehl oder Begriff pro Level, und `###` am Ende des Kapitels ist eine kleine Prüfung.
+- C++ darf kurz geschrieben werden: nur der Inhalt von `main`, mit `---` darüber, was davor gehört. Die `#include` kommen von selbst dazu.
+- Web: `| art js` am Kapitel heißt reines JavaScript mit Konsole. `await` geht dort nur in einer `async`-Funktion.

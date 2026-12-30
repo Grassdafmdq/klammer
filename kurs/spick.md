@@ -93,6 +93,34 @@ class Hund(Tier):
     def ruf(self):
         return super().ruf() + ": Wau"
 ```
+## Eingebaute Funktionen
+```code
+len(a)   sum(a)   min(a)   max(a)   sorted(a)
+abs(-3)   round(3.14159, 2)   divmod(17, 5)   # (3, 2)
+range(1, 10, 2)   enumerate(a, 1)   zip(a, b)
+any(x > 5 for x in a)   all(x > 0 for x in a)
+map(int, ["1", "2"])   filter(None, a)   reversed(a)
+isinstance(5, int)   type(x)   ord("A")   chr(65)
+```
+## Mengen und Tupel
+```code
+m = {1, 2, 3}
+m.add(4)   m.discard(1)   2 in m
+a | b   a & b   a - b   a ^ b
+set(liste)          # Doppelte weg
+punkt = (3, 5)      # Tupel, unveränderlich
+x, y = punkt
+```
+## Nützliche Module
+```code
+import math, random, time
+from collections import Counter, defaultdict, deque
+from datetime import date, timedelta
+math.sqrt(9)   math.pi   math.ceil(2.1)
+random.randint(1, 6)   random.choice(a)   random.shuffle(a)
+Counter("hallo").most_common(1)
+date.today() + timedelta(days=7)
+```
 ## Fehler abfangen
 ```code
 try:
@@ -239,6 +267,28 @@ void lies(const vector<int>& v) { }       // liest ohne Kopie
 auto quadrat = [](int x) { return x * x; };
 auto plus = [&summe](int x) { summe += x; };
 ```
+## Algorithmen
+```code
+#include <algorithm>
+#include <numeric>
+max(a, b)   min(a, b)   clamp(x, 0, 100)
+reverse(a.begin(), a.end());
+find(a.begin(), a.end(), 5) != a.end()
+count(a.begin(), a.end(), 3)
+*max_element(a.begin(), a.end())
+accumulate(a.begin(), a.end(), 0)
+sort(a.begin(), a.end(), greater<int>());
+any_of(a.begin(), a.end(), [](int x) { return x > 5; })
+```
+## stack, queue und mehr
+```code
+stack<int> s;   s.push(1);   s.top();   s.pop();
+queue<int> q;   q.push(1);   q.front();   q.pop();
+priority_queue<int> p;      // größter zuerst
+pair<int, string> x = {1, "eins"};   x.first   x.second
+auto [zahl, name] = x;
+optional<int> o;   o.has_value()   o.value_or(0)
+```
 ## Zeiger
 ```code
 int x = 5;
@@ -290,6 +340,20 @@ int main() {
     }
     CloseWindow();
 }
+```
+## Unreal-Stil (nur im Studio)
+```code
+#include "unreal.h"
+class AMuenze : public AActor {
+    void BeginPlay() override { }              // einmal am Anfang
+    void Tick(float DeltaTime) override { }    // jedes Bild
+    void NotifyActorBeginOverlap(AActor* Other) override { }
+};
+FVector P = GetActorLocation();                // in cm, Z ist oben
+SetActorLocation(P + FVector(0, 0, 100));
+AddActorLocalRotation(FRotator(0, 90 * DeltaTime, 0));
+UE_LOG(LogTemp, Warning, TEXT("Punkte: %d"), Punkte);
+Destroy();
 ```
 # lua
 ## Ausgeben und Werte
@@ -363,6 +427,34 @@ local function flaeche(b, h)
 end
 local function zwei() return 1, 2 end
 local a, b = zwei()
+```
+## Mathe
+```code
+math.floor(2.7)   math.ceil(2.1)   math.round(2.5)
+math.random(1, 6)   math.clamp(x, 0, 100)   math.abs(-3)
+math.max(a, b)   math.min(a, b)   math.huge   math.pi
+math.sqrt(9)   math.sin(w)   math.rad(90)   17 // 5   17 % 5
+```
+## Vektoren und CFrame
+```code
+local a, b = Vector3.new(0, 5, 0), Vector3.new(10, 5, 0)
+(a - b).Magnitude     -- Abstand
+(b - a).Unit          -- Richtung mit Länge 1
+a:Lerp(b, 0.5)        -- die Mitte
+CFrame.new(0, 5, 0) * CFrame.Angles(0, math.rad(90), 0)
+CFrame.lookAt(a, b)   cf.LookVector   cf.Position
+```
+## Module und Fehler
+```code
+-- im ModuleScript
+local M = {}
+function M.hallo() return "Hallo" end
+return M
+-- im anderen Skript (geht im Studio)
+local M = require(game.ReplicatedStorage.MeinModul)
+
+local ok, fehler = pcall(function() error("Oh") end)
+task.wait(1)   task.spawn(f)   task.delay(2, f)
 ```
 ## Teile bauen
 ```code
@@ -526,6 +618,14 @@ e.addEventListener("click", () => { });
 const n = document.createElement("li");
 liste.append(n);
 ```
+## JavaScript: Texte
+```code
+t.length   t[0]   t.at(-1)
+t.toUpperCase()   t.trim()   t.includes("a")
+t.slice(0, 3)   t.indexOf("x")   t.replaceAll("a", "o")
+t.split(" ")   liste.join(", ")   "7".padStart(3, "0")
+`Hallo ${name}`   Number("12")   (3.14159).toFixed(2)
+```
 ## JavaScript: Daten
 ```code
 const a = [3, 1, 2];
@@ -537,6 +637,14 @@ a.find(x => x > 2)
 a.reduce((s, x) => s + x, 0)
 const { name, alter } = person;
 const neu = { ...person, alter: 12 };
+```
+## JavaScript: mehr mit Listen
+```code
+a.some(x => x > 5)   a.every(x => x > 0)
+[...a, 9]   [...new Set(a)]   a.toSorted((x, y) => x - y)
+a.slice(1, 3)   a.splice(1, 2)   a.flat()   a.flatMap(f)
+Object.keys(o)   Object.values(o)   Object.entries(o)
+o?.team?.name ?? "kein Team"
 ```
 ## Merken und laden
 ```code
