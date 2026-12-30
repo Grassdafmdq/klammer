@@ -34,6 +34,8 @@ export function nachschlagen(h, l, einf, zu, knopf = 'Einfügen') {
 }
 
 // Übungen -----------------------------------------------------------------------------------------------------------
+/** Text einer Übung, zum Beispiel neben den Knoten */
+export const aufgabentext = (m, l) => `<h3>Übung: ${esc(m.t)}</h3>${md((typeof m.text === 'object' ? m.text[l] : m.text).trim(), s => farbe(s, l))}`;
 export const geschafft = () => store.get('uebungen') || {}, mission = id => MISSIONEN.find(m => m.id === id);
 export { MISSIONEN, STUFEN };
 export const passt = (m, l) => !m.l || m.l === l;

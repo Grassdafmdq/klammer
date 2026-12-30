@@ -7,7 +7,7 @@ const el = (t, c, p, s) => { const e = document.createElement(t); if (c) e.class
 const einst = () => { try { return JSON.parse(localStorage.getItem('klammer.grafik')) || {}; } catch { return {}; } };
 export class SpielBild {
   constructor(b) { this.b = b; const e = einst(); this.sz = new Szene(b.box3, { stufe: b.stufe ?? e.stufe ?? 'auto', still: b.still }); this.namen = new Map(); this.blasen = new Map(); this.adr = new Map(); this.neu(); b.onSzene?.(this.sz); }
-  neu() { this.sz.leer(); Ton.stille(); this.namen.clear(); this.blasen.clear(); this.flaeche = false; for (const [f, v] of this.b.vorlagen || []) this.sz.vorl.set(f, v); this.b.hud.classList.remove('ue'); }
+  neu() { this.sz.leer(); this.sz.matte(this.b.mats); Ton.stille(); this.namen.clear(); this.blasen.clear(); this.flaeche = false; for (const [f, v] of this.b.vorlagen || []) this.sz.vorl.set(f, v); this.b.hud.classList.remove('ue'); }
   aus() { Ton.stille(); } weg() { this.aus(); this.sz.weg(); }
   bildadresse(n) { let a = this.adr.get(n); if (!a) { a = bildtextur(n, () => this.adr.delete(n)).image.toDataURL(); this.adr.set(n, a); } return a; }
   bild(ops, stumm) {
@@ -24,7 +24,7 @@ export class SpielBild {
   ton(o) { if (this.b.still) return; const t = o.t && this.sz.t.get(o.t); Ton.spiele({ ...o, p: t ? t.p : o.p || null }); }
   text(s) {
     const sz = this.sz, b = this.b; for (const z of s.split('\n')) { const a = z.split('\t'), rest = () => JSON.parse(z.slice(z.indexOf('\t') + 1)), rest2 = () => JSON.parse(z.slice(z.indexOf('\t', z.indexOf('\t') + 1) + 1)); switch (a[0]) {
-      case 'o': sz.teil(+a[1], { form: +a[2], p: [+a[3], +a[4], +a[5]], q: [+a[6], +a[7], +a[8], +a[9]], s: [Math.max(.001, +a[10]), Math.max(.001, +a[11]), Math.max(.001, +a[12])], farbe: a[13], deck: +a[14], stoff: a[15], glanz: +a[16], schatten: a[17] === '1', klick: +a[18], name: a[19], x: a[20] ? JSON.parse(a[20]) : null }); break;
+      case 'o': sz.teil(+a[1], { form: +a[2], p: [+a[3], +a[4], +a[5]], q: [+a[6], +a[7], +a[8], +a[9]], s: [Math.max(.001, +a[10]), Math.max(.001, +a[11]), Math.max(.001, +a[12])], farbe: a[13], deck: +a[14], stoff: a[15], glanz: +a[16], schatten: a[17] === '1', klick: +a[18], name: a[19], x: a[20] ? JSON.parse(a[20]) : null, attr: a[21] ? JSON.parse(a[21]) : null }); break;
       case 'x': sz.loesche(+a[1]); break; case 'fx': { const f = rest2(); if (f.k === 'Humanoid') { this.namensweg(+a[1]); this.namen.set(+a[1], f); } else sz.fx(+a[1], f); break; } case 'fw': this.namensweg(+a[1]); sz.fxWeg(+a[1]); break;
       case 'L': sz.lichtwerte(rest()); break; case 'K': sz.kamera([+a[1], +a[2], +a[3]], [+a[4], +a[5], +a[6], +a[7]], +a[8]); break; case 'lock': b.sperre(a[1] === '1'); break; case 'g': b.guiJson = rest(); b.baue(); break;
       case 'W': this.leiste(rest()); break; case 'pp': { const t = b.hud.querySelector('.taste'); t?.style.setProperty('--f', +a[1]); break; } case 'n': this.meldung(rest()); break; case 'bl': this.blase(+a[1], a.slice(2).join(' ')); break;

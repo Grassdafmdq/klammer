@@ -3,7 +3,8 @@ import { boden, start, neu, neueId } from './welt2.js';
 import { BAU } from './uebungen-bau.js';
 import { LUA } from './uebungen-lua.js';
 import { CPP } from './uebungen-cpp.js';
-export const STUFEN = ['Bauen', 'Erste Schritte mit Code', 'Spielregeln', 'Bewegung und Physik', 'Anzeigen und Daten', 'Für Profis'];
+import { KNOTEN } from './uebungen-knoten.js';
+export const STUFEN = ['Bauen', 'Erste Schritte mit Code', 'Spielregeln', 'Bewegung und Physik', 'Anzeigen und Daten', 'Für Profis', 'Material-Knoten'];
 /** Zeilen mit + gehören zur Lösung, mit - zum Start, alle anderen zu beidem */
 const art = z => (z.startsWith('--') || z.startsWith('++') ? '' : z[0]), mix = c => { const Z = c.split('\n'), f = (weg, da) => Z.filter(z => art(z) !== weg).map(z => (art(z) === da ? z.slice(1) : z)).join('\n').trim() + '\n'; return [f('+', '-'), f('-', '+')]; };
 function mach(m, l) {
@@ -21,4 +22,4 @@ function mach(m, l) {
     loese(P) { if (m.mach) { m.mach(P); return; } const L = P.lang === 'cpp' ? P.cpp : P.lua, setz = (n, c) => { const s = L.find(x => x.name === n); if (s) s.code = c.trim() + '\n'; }; setz(m.name, loes); for (const [n, c] of Object.entries(m.loesmehr || {})) setz(n, c); m.fertig?.(P); },
   };
 }
-export const MISSIONEN = [...BAU.map(m => mach(m)), ...LUA.map(m => mach(m, 'lua')), ...CPP.map(m => mach(m, 'cpp'))];
+export const MISSIONEN = [...BAU.map(m => mach(m)), ...LUA.map(m => mach(m, 'lua')), ...CPP.map(m => mach(m, 'cpp')), ...KNOTEN.map(m => mach(m, m.l))];

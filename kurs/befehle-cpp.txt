@@ -506,6 +506,15 @@ M->SetScalarParameterValue(TEXT("Metallic"), 1.f);
 M->SetScalarParameterValue(TEXT("Roughness"), 0.2f);
 ## Mesh->SetMaterial(0, Material) | Setzt ein fertiges Material
 Mesh->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Brick")));
+## LoadObject<UMaterialInterface>(nullptr, Pfad) | Holt ein Material. Deine eigenen aus den Material-Knoten heißen M_ und dann der Name
+UMaterialInterface* Eigenes = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Lava"));
+if (Eigenes) Mesh->SetMaterial(0, Eigenes);
+## M->SetVectorParameterValue(Name, Farbe) | Ändert eine Farbe im Material. Bei eigenen Materialien kommt sie aus dem Knoten Attribute
+UMaterialInstanceDynamic* M = Mesh->CreateAndSetMaterialInstanceDynamic(0);
+M->SetVectorParameterValue(TEXT("Farbe"), FLinearColor(0.1f, 0.6f, 1.0f));
+## M->K2_GetScalarParameterValue(Name) | Liest eine Zahl aus dem Material
+UMaterialInstanceDynamic* M = Mesh->CreateAndSetMaterialInstanceDynamic(0);
+UE_LOG(LogTemp, Display, TEXT("Glut %f"), M->K2_GetScalarParameterValue(TEXT("Glut")));
 ## Mesh->SetVisibility(bool) | Zeigt oder versteckt ein Bauteil
 Mesh->SetVisibility(false);
 ##K UInstancedStaticMeshComponent | Tausende gleiche Teile auf einmal, sehr schnell

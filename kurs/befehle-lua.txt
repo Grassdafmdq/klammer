@@ -36,6 +36,13 @@ teil.Transparency = 0.5
 teil.Reflectance = 0.4
 ## teil.Material | Woraus das Teil ist
 teil.Material = Enum.Material.Neon
+## teil.MaterialVariant | Gibt dem Teil ein eigenes Material aus den Material-Knoten. Leerer Text nimmt es wieder weg
+teil.MaterialVariant = "Lava"
+task.wait(1)
+teil.MaterialVariant = ""
+## teil:SetAttribute(name, wert) für Materialien | Ändert einen Wert im eigenen Material. Dort steckt ein Knoten Attribute mit demselben Namen
+teil:SetAttribute("Glut", 3)
+teil:SetAttribute("Farbe", Color3.fromRGB(60, 200, 255))
 ## teil.Color | Farbe des Teils
 teil.Color = Color3.fromRGB(255, 80, 0)
 ## teil.Shape | Form eines Parts: Block, Ball, Cylinder, Wedge
