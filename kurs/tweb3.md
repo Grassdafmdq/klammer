@@ -1,518 +1,870 @@
-# JavaScript: Objekte und Funktionen | art js
-Daten bündeln und eigene Befehle bauen.
-## Objekte
-Ein Objekt sammelt Werte unter Namen: `{ name: "Mia", level: 3 }`. Zugriff mit Punkt oder, wenn der Name in einer Variable steht, mit Klammern. Neue Felder entstehen einfach beim Zuweisen.
+# JavaScript: Werte | art js
+Die Sprache, die in jeder Webseite steckt, Befehl für Befehl.
+## console.log
+`console.log()` schreibt in die **Konsole**. Besucher sehen sie nicht, du öffnest sie im Browser mit F12. Mehrere Dinge trennst du mit Kommas. Eine Anweisung endet mit einem Semikolon.
 ```demo
-const held = { name: "Mia", leben: 100 };
-held.leben -= 20;
-held.gold = 5;  //» Neu dazu
-const feld = "gold";
-console.log(held.leben, held[feld]);
-delete held.gold;
-console.log(held);
+console.log("Hallo");
+console.log("Punkte:", 40, true);  //» Drei Dinge, mit Leerzeichen dazwischen
+console.log(2 + 3);
 ```
-?? `const k = "name"`. Wie kommst du an den Namen?
-+ `held[k]`
-- `held.k`
-- `held(k)`
-= held.k sucht ein Feld, das wirklich k heißt.
-!! `const preise = { Brot: 3, Milch: 1 };` und `const wahl = "Milch";` Erhöhe den Preis der Wahl um 1 und gib ihn aus.
+?? Wo erscheint `console.log`?
++ In der Konsole des Browsers
+- Auf der Webseite
+- In einem Fenster
+= Es ist zum Testen, nicht für Besucher.
+!! Gib `Level: 7` aus, die 7 als Zahl.
+```loesung
+console.log("Level:", 7);
+```
+% code /,\s*7\s*\)/ | Schreibe 7 als Zahl
+## let und const
+`let` legt eine Variable an, die sich ändern darf. `const` legt eine an, die nicht neu belegt werden darf. Nimm **immer const**, außer du weißt, dass sie sich ändert. Das alte `var` benutzt man nicht mehr.
+```demo
+let punkte = 10;
+punkte = 25;  //» Erlaubt
+const name = "Mia";
+// name = "Ben";   wäre ein Fehler
+console.log(name, punkte);
+```
+?? Was nimmst du für einen Zähler?
++ let
+- const
+- var
+= Er ändert sich ja bei jedem Zählen.
+!! Lege `const max = 100` und `let leben = 80` an, erhöhe leben um 15 und gib `95 100` aus.
+```loesung
+const max = 100;
+let leben = 80;
+leben = leben + 15;
+console.log(leben, max);
+```
+% code /const\s+max/ | Lege max mit const an
+% code /let\s+leben/ | Lege leben mit let an
+## Die Typen
+JavaScript kennt `number`, `string`, `boolean`, `undefined`, `object` und `function`. `typeof` verrät den Typ. Für ganze Zahlen und Kommazahlen gibt es nur einen Typ. Listen sind auch objects, das prüfst du mit `Array.isArray`.
+```demo
+console.log(typeof 5, typeof 2.5);
+console.log(typeof "Hi", typeof true);
+console.log(typeof [1, 2], Array.isArray([1, 2]));  //» Listen sind objects
+let leer;
+console.log(typeof leer);
+```
+?? Was ist `typeof "42"`?
++ string
+- number
+- object
+= Die Anführungszeichen machen Text daraus.
+!! Gib den Typ von `42` und darunter von `"42"` aus.
+```loesung
+console.log(typeof 42);
+console.log(typeof "42");
+```
+% code /typeof/ | Benutze typeof
+## Texte mit Lücken
+In **Backticks** `` ` `` setzt du mit `${...}` Werte ein. Auch Rechnungen gehen, und der Text darf über mehrere Zeilen laufen. Mit `+` geht es auch, ist aber schwerer zu lesen.
+```demo
+const name = "Mia", gold = 12;
+console.log(`${name} hat ${gold} Gold`);
+console.log(`Doppelt: ${gold * 2}`);
+console.log(name + " hat " + gold);  //» Die alte Art
+```
+?? Welche Zeichen brauchst du außen für `${...}`?
++ Backticks
+- Doppelte Anführungszeichen
+- Einfache Anführungszeichen
+= In "..." steht ${name} einfach so da.
+!! `const ware = "Heft", preis = 3, menge = 4;` Gib `4 x Heft = 12 Euro` aus, die 12 berechnet.
 ```start
-const preise = { Brot: 3, Milch: 1 };
-const wahl = "Milch";
+const ware = "Heft", preis = 3, menge = 4;
 ```
 ```loesung
-const preise = { Brot: 3, Milch: 1 };
-const wahl = "Milch";
-preise[wahl] += 1;
-console.log(preise[wahl]);
+const ware = "Heft", preis = 3, menge = 4;
+console.log(`${menge} x ${ware} = ${menge * preis} Euro`);
 ```
-% code /preise\[wahl\]/ | Greif mit der Variable zu
-## Schlüssel und Werte
-`Object.keys(o)` liefert alle Namen als Liste, `Object.values(o)` alle Werte, `Object.entries(o)` Paare. Damit kannst du Objekte durchlaufen und mit map und filter bearbeiten.
+% code /`.*\$\{/ | Benutze Backticks mit Lücken
+## Rechnen
+`+ - * /`, dazu `%` für den Rest und `**` für hoch. Auch die Kurzformen `+=`, `-=`, `*=` und `++`. Teilen durch 0 ergibt `Infinity`, Unsinn ergibt `NaN` (*not a number*).
 ```demo
-const lager = { Holz: 5, Stein: 2 };
-console.log(Object.keys(lager), Object.values(lager));
-for (const [ware, n] of Object.entries(lager)) {
-  console.log(`${ware}: ${n}`);
-}
+console.log(7 / 2, 7 % 2, 2 ** 10);
+let x = 5;
+x += 3;
+x++;
+console.log(x);
+console.log(1 / 0, "abc" * 2);  //» Infinity und NaN
 ```
-?? Wie zählst du die Felder eines Objekts o?
-+ `Object.keys(o).length`
-- `o.length`
-- `o.size`
-= Objekte haben keine Länge.
-!! `const punkte = { Mia: 40, Ben: 25, Cem: 30 };` Gib die Summe aller Punkte aus und darunter die Anzahl der Spieler.
-```start
-const punkte = { Mia: 40, Ben: 25, Cem: 30 };
-```
+?? Was bedeutet `NaN`?
++ Das Ergebnis ist keine Zahl
+- Null
+- Neue Aufgabe nötig
+= Es entsteht, wenn man mit Unsinn rechnet.
+!! Gib aus, wie viele ganze Minuten 500 Sekunden sind (`Math.floor`) und darunter den Rest.
 ```loesung
-const punkte = { Mia: 40, Ben: 25, Cem: 30 };
-console.log(Object.values(punkte).reduce((s, x) => s + x, 0));
-console.log(Object.keys(punkte).length);
+console.log(Math.floor(500 / 60));
+console.log(500 % 60);
 ```
-% code /Object\.(values|entries|keys)\(/ | Benutze Object.values
-## Auspacken
-Mit `const { name, level } = spieler` holst du Felder direkt in Variablen. Auch Vorgaben gehen: `{ gold = 0 }`. Das ist überall in modernem JavaScript zu sehen, auch bei Parametern.
+% code /%/ | Benutze %
+## Die Plus-Falle
+`+` klebt Texte zusammen, sobald **eine** Seite Text ist: `"5" + 3` ist `"53"`. Alle anderen Zeichen rechnen: `"5" * 3` ist 15. Aus Eingabefeldern kommt immer Text, darum wandelst du mit `Number()` um.
 ```demo
-const spieler = { name: "Mia", level: 7 };
-const { name, level, gold = 0 } = spieler;  //» gold fehlt, also 0
-console.log(name, level, gold);
-function zeige({ name, level }) {  //» Direkt beim Parameter
-  console.log(`${name} (${level})`);
-}
-zeige(spieler);
+console.log("5" + 3);  //» 53
+console.log("5" - 3);  //» 2
+console.log(Number("5") + 3);
+console.log(Number("fünf"));
 ```
-?? Was ist x nach `const { x = 5 } = {}`?
-+ 5
-- undefined
-- Ein Fehler
-= Die Vorgabe greift, wenn das Feld fehlt.
-!! `const buch = { titel: "Momo", autor: { nach: "Ende" } };` Packe `titel` aus und gib `Momo von Ende` aus.
-```start
-const buch = { titel: "Momo", autor: { nach: "Ende" } };
-```
-```loesung
-const buch = { titel: "Momo", autor: { nach: "Ende" } };
-const { titel, autor } = buch;
-console.log(`${titel} von ${autor.nach}`);
-```
-% code /\{\s*titel\b.*\}\s*=/ | Packe mit { } aus
-## Sicher tief greifen
-`a?.b?.c` liefert undefined statt eines Fehlers, wenn unterwegs etwas fehlt. Zusammen mit `??` bekommst du eine Vorgabe. Perfekt für Daten aus dem Internet, die unvollständig sein können.
-```demo
-const a = { adresse: { ort: "Ulm" } };
-const b = {};
-console.log(a.adresse?.ort);
-console.log(b.adresse?.ort);  //» Kein Absturz
-console.log(b.adresse?.ort ?? "unbekannt");
-```
-?? Was passiert bei `b.adresse.ort` ohne Fragezeichen?
-+ Ein Fehler, denn adresse ist undefined
-- undefined
-- Ein leerer Text
-= Genau davor schützt ?.
-!! `const nutzer = [{ profil: { bio: "Hi" } }, {}];` Gib für beide die bio aus, mit der Vorgabe `leer`.
-```start
-const nutzer = [{ profil: { bio: "Hi" } }, {}];
-```
-```loesung
-const nutzer = [{ profil: { bio: "Hi" } }, {}];
-for (const n of nutzer) console.log(n.profil?.bio ?? "leer");
-```
-% code /\?\./ | Benutze ?.
-## Kopieren und verbinden
-`{ ...alt, level: 5 }` kopiert ein Objekt und überschreibt dabei Felder. Was weiter rechts steht, gewinnt. Innere Objekte bleiben geteilt, für eine echte tiefe Kopie nimmst du `structuredClone(alt)`.
-```demo
-const vorlage = { leben: 100, tempo: 5 };
-const boss = { ...vorlage, leben: 900 };
-console.log(boss, vorlage.leben);
-const a = { tasche: ["Seil"] };
-const b = structuredClone(a);
-b.tasche.push("Axt");
-console.log(a.tasche.length);  //» Unberührt
-```
-?? Was ist `{ ...{ x: 1 }, x: 2 }.x`?
-+ 2
-- 1
-- 12
-= Rechts gewinnt.
-!! `const standard = { ton: true, farbe: "blau" };` und `const eigene = { farbe: "rot" };` Verbinde beide, eigene gewinnt, und gib ton und farbe aus.
-```start
-const standard = { ton: true, farbe: "blau" };
-const eigene = { farbe: "rot" };
-```
-```loesung
-const standard = { ton: true, farbe: "blau" };
-const eigene = { farbe: "rot" };
-const alles = { ...standard, ...eigene };
-console.log(alles.ton, alles.farbe);
-```
-% code /\.\.\.standard/ | Benutze ...
-## Funktionen
-`function name(a, b) { return ... }`. Vorgabewerte gehen mit `=`. Fehlt beim Aufruf ein Argument, ist es `undefined`, zu viele werden einfach ignoriert. Mit `...werte` sammelst du beliebig viele.
-```demo
-function rabatt(preis, prozent = 10) {
-  return preis * (100 - prozent) / 100;
-}
-console.log(rabatt(200), rabatt(200, 50));
-function summe(...x) { return x.reduce((s, y) => s + y, 0); }
-console.log(summe(1, 2, 3));
-```
-?? Was liefert eine Funktion ohne return?
-+ undefined
-- 0
-- null
-= Darum vergiss das return nicht.
-!! Schreibe `schnitt(...zahlen)`, die den Durchschnitt liefert, bei keiner Zahl 0. Gib `schnitt(2, 4, 9)` und `schnitt()` aus.
-```loesung
-function schnitt(...zahlen) {
-  if (!zahlen.length) return 0;
-  return zahlen.reduce((s, x) => s + x, 0) / zahlen.length;
-}
-console.log(schnitt(2, 4, 9));
-console.log(schnitt());
-```
-% js schnitt(10) === 10 | Ein einzelner Wert
-## Pfeilfunktionen
-`(a, b) => a + b` ist eine kurze Funktion. Steht nach dem Pfeil direkt ein Ausdruck, wird er zurückgegeben. Mit `{ }` brauchst du wieder ein `return`. Willst du ein Objekt liefern, kommt es in runde Klammern.
-```demo
-const plus = (a, b) => a + b;
-const quadrat = x => x * x;  //» Ein Parameter: Klammern dürfen weg
-const held = name => ({ name, leben: 100 });  //» Objekt in ( )
-console.log(plus(2, 3), quadrat(5), held("Mia"));
-```
-?? Was liefert `(x => { x * 2 })(4)`?
-+ undefined
-- 8
+?? Was ist `"2" + "2"`?
++ `22`
 - 4
-= Mit geschweiften Klammern fehlt das return.
-!! Schreibe `const netto = ...` als Pfeilfunktion: brutto durch 1.19, auf 2 Stellen gerundet als Zahl. Gib `netto(119)` und `netto(50)` aus.
-```loesung
-const netto = brutto => Math.round(brutto / 1.19 * 100) / 100;
-console.log(netto(119));
-console.log(netto(50));
-```
-% code /=>/ | Benutze eine Pfeilfunktion
-## Closures
-Eine Funktion merkt sich die Variablen, in deren Nähe sie entstand. So baust du etwas mit eigenem Gedächtnis, an das niemand sonst herankommt.
-```demo
-function zaehler() {
-  let n = 0;
-  return () => ++n;  //» Merkt sich n
-}
-const a = zaehler(), b = zaehler();
-a(); a();
-console.log(a(), b());
-```
-?? Warum ist b() hier 1?
-+ Jeder Aufruf von zaehler legt ein eigenes n an
-- b läuft später
-- n wird geteilt
-= a und b haben getrennte Gedächtnisse.
-!! Schreibe `einmal(f)`: liefert eine Funktion, die f nur beim ersten Mal ausführt. Teste mit einer, die `Willkommen` ausgibt, und rufe sie dreimal auf.
-```loesung
-function einmal(f) {
-  let fertig = false;
-  return () => {
-    if (fertig) return;
-    fertig = true;
-    f();
-  };
-}
-const gruss = einmal(() => console.log("Willkommen"));
-gruss();
-gruss();
-gruss();
-```
-% js (() => { let n = 0; const f = einmal(() => n++); f(); f(); return n === 1; })() | Läuft nur einmal
-## Klassen
-`class` ist ein Bauplan, `constructor` füllt die Startwerte, `this` ist das Objekt. Mit `new` baust du eines. Felder mit `#` am Anfang sind privat.
-```demo
-class Konto {
-  #stand = 0;  //» Von außen unsichtbar
-  constructor(name) { this.name = name; }
-  einzahlen(n) { if (n > 0) this.#stand += n; return this; }
-  get stand() { return this.#stand; }  //» Liest sich wie ein Feld
-}
-const k = new Konto("Mia").einzahlen(50).einzahlen(-9);
-console.log(k.name, k.stand);
-```
-?? Was bewirkt `get stand()`?
-+ `k.stand` ohne Klammern liefert den Wert
-- Es holt Daten aus dem Internet
-- Es macht stand öffentlich änderbar
-= Ein Getter tut so, als wäre er ein Feld.
-!! Schreibe `class Lampe` mit `an = false` und `schalte()`. Schalte 3-mal und gib `an` aus.
-```loesung
-class Lampe {
-  an = false;
-  schalte() {
-    this.an = !this.an;
-  }
-}
-const l = new Lampe();
-for (let i = 0; i < 3; i++) l.schalte();
-console.log(l.an);
-```
-% js new Lampe().an === false | Neue Lampen sind aus
-## Vererbung
-`class Boss extends Gegner` übernimmt alles. `super(...)` ruft den constructor der Eltern auf, das **muss** vor `this` stehen. `super.methode()` ruft deren Fassung.
-```demo
-class Gegner {
-  constructor(leben) { this.leben = leben; }
-  info() { return `${this.leben} Leben`; }
-}
-class Boss extends Gegner {
-  constructor(name) { super(500); this.name = name; }
-  info() { return `${this.name}: ${super.info()}`; }  //» Alte Fassung erweitern
-}
-console.log(new Boss("Gorm").info());
-```
-?? Was passiert, wenn `super()` im constructor fehlt?
-+ Ein Fehler, sobald this benutzt wird
-- Nichts
-- leben ist 0
-= Erst müssen die Eltern gebaut werden.
-!! Schreibe `class Kreis extends Form` mit `r` und `flaeche()` (3.14 mal r mal r). Gib `new Kreis("Rad", 10).text()` aus.
+- NaN
+= Beides ist Text.
+!! `const a = "12", b = "30";` kommen aus Eingabefeldern. Gib ihre Summe als Zahl aus.
 ```start
-class Form {
-  constructor(name) { this.name = name; }
-  text() { return `${this.name}: ${this.flaeche()}`; }
-}
+const a = "12", b = "30";
 ```
 ```loesung
-class Form {
-  constructor(name) { this.name = name; }
-  text() { return `${this.name}: ${this.flaeche()}`; }
-}
-class Kreis extends Form {
-  constructor(name, r) {
-    super(name);
-    this.r = r;
-  }
-  flaeche() {
-    return 3.14 * this.r * this.r;
-  }
-}
-console.log(new Kreis("Rad", 10).text());
+const a = "12", b = "30";
+console.log(Number(a) + Number(b));
 ```
-% code /extends\s+Form/ | Kreis erbt von Form
+% code /Number\(|parseInt\(|parseFloat\(|\+a|\+b/ | Wandle in Zahlen um
+## Math
+`Math.round`, `floor`, `ceil` runden, `Math.max` und `min` vergleichen, `Math.random()` liefert eine Kommazahl von 0 bis unter 1. Für einen Würfel: mal 6, abrunden, plus 1.
+```demo
+console.log(Math.round(2.6), Math.floor(2.6), Math.ceil(2.1));
+console.log(Math.max(4, 9, 2), Math.min(4, 9, 2));
+const w = Math.floor(Math.random() * 6) + 1;  //» 1 bis 6
+console.log(w >= 1 && w <= 6);
+```
+?? Was liefert `Math.floor(Math.random() * 10)`?
++ Eine Zahl von 0 bis 9
+- Eine Zahl von 1 bis 10
+- Eine Zahl von 0 bis 10
+= Die 10 selbst kommt nie heraus.
+!! Schreibe eine Funktion `klemme(x, unten, oben)`, die x mit `Math.min` und `Math.max` in Grenzen hält. Gib `klemme(130, 0, 100)` und `klemme(-5, 0, 100)` aus.
+```loesung
+function klemme(x, unten, oben) {
+  return Math.max(unten, Math.min(oben, x));
+}
+console.log(klemme(130, 0, 100));
+console.log(klemme(-5, 0, 100));
+```
+% js klemme(50, 0, 100) === 50 | Werte dazwischen bleiben
+## Zahlen formen
+`(3.14159).toFixed(2)` rundet auf 2 Stellen und liefert **Text**. `toLocaleString("de-DE")` schreibt Zahlen so, wie man es in Deutschland gewohnt ist, auch als Euro.
+```demo
+console.log((3.14159).toFixed(2));
+console.log((1234567.5).toLocaleString("de-DE"));
+const euro = (9.5).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+console.log(euro.includes("9,50"));
+```
+?? Welchen Typ hat `(5).toFixed(2)`?
++ string
+- number
+- object
+= Zum Weiterrechnen erst wieder mit Number umwandeln.
+!! `const preis = 4;` Gib `4.00 Euro` aus.
+```start
+const preis = 4;
+```
+```loesung
+const preis = 4;
+console.log(preis.toFixed(2) + " Euro");
+```
+% code /toFixed\(\s*2\s*\)/ | Benutze toFixed(2)
+## undefined und null
+`undefined` heißt: Da wurde nie etwas hingelegt. `null` heißt: **absichtlich** leer. Der häufigste Fehler in JavaScript ist `Cannot read properties of undefined`: Du fragst etwas ab, das es nicht gibt.
+```demo
+let a;
+const b = null;
+console.log(a, b);
+console.log(a == null, b == null);  //» Findet beides
+const spieler = { name: "Mia" };
+console.log(spieler.gold);  //» Gibt es nicht
+```
+?? Was liefert `spieler.gold`, wenn es gold nicht gibt?
++ undefined
+- null
+- Einen Fehler
+= Erst spieler.gold.irgendwas wäre ein Fehler.
+!! `const wahl = null;` Gib `Nichts gewählt` aus, wenn wahl leer ist, sonst die Wahl.
+```start
+const wahl = null;
+```
+```loesung
+const wahl = null;
+if (wahl == null) {
+  console.log("Nichts gewählt");
+} else {
+  console.log(wahl);
+}
+```
 
-# JavaScript: Warten und Fehler | art js
-Zeit, Versprechen und was tun, wenn etwas schiefgeht.
-## setTimeout
-`setTimeout(f, 1000)` ruft f nach **mindestens** 1000 Millisekunden auf. Der Code darunter läuft sofort weiter. Mit `clearTimeout(id)` nimmst du es zurück.
+# JavaScript: Entscheiden | art js
+Vergleiche, Logik und Schleifen.
+## Drei Gleichzeichen
+`===` prüft Wert **und** Typ. `==` wandelt vorher heimlich um: `"5" == 5` ist wahr, `"" == 0` auch. Das führt zu Fehlern, darum nimm immer `===` und `!==`.
 ```demo
-setTimeout(() => console.log("später"), 200);
-const id = setTimeout(() => console.log("nie"), 100);
-clearTimeout(id);
-console.log("sofort");
+console.log(5 === 5, "5" === 5);
+console.log("5" == 5, "" == 0);  //» Heimlich umgewandelt
+console.log(3 !== 4);
 ```
-?? Was kommt zuerst?
-+ sofort
-- später
-- nie
-= setTimeout wartet nicht, es plant nur.
-!! Gib nach 100 ms `Zwei`, nach 200 ms `Drei` und sofort `Eins` aus.
+?? Was ist `"1" === 1`?
++ false
+- true
+- Ein Fehler
+= Text und Zahl sind verschiedene Typen.
+!! `const antwort = "7";` Gib aus, ob sie als Zahl genau gleich 7 ist (umwandeln und mit === vergleichen).
+```start
+const antwort = "7";
+```
 ```loesung
-setTimeout(() => console.log("Zwei"), 100);
-setTimeout(() => console.log("Drei"), 200);
-console.log("Eins");
+const antwort = "7";
+console.log(Number(antwort) === 7);
 ```
-% code /setTimeout\(/ | Benutze setTimeout
-## setInterval
-`setInterval(f, 100)` ruft f immer wieder auf, bis du es mit `clearInterval(id)` stoppst. Vergiss das Stoppen nicht. Für Bewegung auf der Seite gibt es das bessere `requestAnimationFrame`.
+% code /===/ | Benutze ===
+## if und else
+Die Frage steht in runden Klammern, der Block in geschweiften. Mit `else if` prüfst du weitere Fälle, der erste Treffer gewinnt.
 ```demo
-let n = 3;
-const id = setInterval(() => {
-  console.log(n);
-  n--;
-  if (n === 0) {
-    clearInterval(id);  //» Stopp
-    console.log("Start");
-  }
-}, 100);
+const punkte = 72;
+if (punkte >= 90) {
+  console.log("Sehr gut");
+} else if (punkte >= 50) {
+  console.log("Bestanden");
+} else {
+  console.log("Nochmal");
+}
 ```
-?? Wie stoppst du ein Intervall?
-+ `clearInterval(id)`
-- `stop()`
-- `break`
-= Darum merkt man sich die id.
-!! Gib alle 50 ms `Tick` aus, genau 4-mal, danach `Fertig`.
+?? Wie viele der Blöcke laufen?
++ Genau einer
+- Alle, die stimmen
+- Der letzte immer
+= Nach dem ersten Treffer ist Schluss.
+!! `const stunde = 20;` Vor 12 `Morgen`, vor 18 `Tag`, sonst `Abend`.
+```start
+const stunde = 20;
+```
 ```loesung
-let n = 0;
-const id = setInterval(() => {
-  console.log("Tick");
+const stunde = 20;
+if (stunde < 12) {
+  console.log("Morgen");
+} else if (stunde < 18) {
+  console.log("Tag");
+} else {
+  console.log("Abend");
+}
+```
+% code /else if/ | Benutze else if
+## Und, oder, Vorgabe
+`&&` und, `||` oder, `!` nicht. `??` liefert den rechten Wert nur, wenn links **nichts** ist (null oder undefined). `||` nimmt den rechten auch bei 0 und leerem Text, das ist oft falsch.
+```demo
+console.log(true && false, true || false, !true);
+const lautstaerke = 0;
+console.log(lautstaerke || 50);  //» 50, die 0 geht verloren
+console.log(lautstaerke ?? 50);  //» 0, richtig
+```
+?? Was ist `null ?? "Gast"`?
++ `Gast`
+- null
+- true
+= Links ist nichts, also gilt rechts.
+!! `const daten = { name: "", level: 0 };` Gib mit `??` das Level mit der Vorgabe 1 aus und mit `||` den Namen mit der Vorgabe `Gast`.
+```start
+const daten = { name: "", level: 0 };
+```
+```loesung
+const daten = { name: "", level: 0 };
+console.log(daten.level ?? 1);
+console.log(daten.name || "Gast");
+```
+% code /\?\?/ | Benutze ??
+% code /\|\|/ | Benutze ||
+## Was zählt als falsch?
+Falsch sind: `false`, `0`, `""`, `null`, `undefined` und `NaN`. Alles andere ist wahr, auch die **leere Liste** `[]` und das leere Objekt! Bei Listen prüfst du darum die Länge.
+```demo
+console.log(Boolean(0), Boolean(""), Boolean(null));
+console.log(Boolean([]), Boolean("0"));  //» Beide wahr!
+const korb = [];
+console.log(korb.length ? "voll" : "leer");
+```
+?? Was ist `Boolean([])`?
++ true
+- false
+- undefined
+= Anders als in Python zählt eine leere Liste als wahr.
+!! `const korb = [];` Gib `Korb ist leer` aus, wenn nichts darin ist, sonst die Anzahl.
+```start
+const korb = [];
+```
+```loesung
+const korb = [];
+if (korb.length === 0) {
+  console.log("Korb ist leer");
+} else {
+  console.log(korb.length);
+}
+```
+% code /\.length/ | Prüfe die Länge
+## Kurz entscheiden
+`frage ? ja : nein` ist ein if, das einen Wert liefert. Es passt mitten in einen Text mit Lücken.
+```demo
+const n = 1;
+console.log(`${n} ${n === 1 ? "Nachricht" : "Nachrichten"}`);
+const alter = 15;
+const preis = alter < 18 ? 5 : 9;
+console.log(preis);
+```
+?? Was ist `5 > 3 ? "a" : "b"`?
++ a
+- b
+- true
+= Die Frage stimmt, also der erste Wert.
+!! `const online = false;` Gib `Status: offline` oder `Status: online` aus, mit `?` in einem Text mit Lücke.
+```start
+const online = false;
+```
+```loesung
+const online = false;
+console.log(`Status: ${online ? "online" : "offline"}`);
+```
+% code /\?[^?]*:/ | Benutze ? und :
+## switch
+Viele feste Möglichkeiten für einen Wert: `switch`. Jeder Fall endet mit `break`, sonst läuft der nächste mit. `default` ist der Rest.
+```demo
+const taste = "a";
+switch (taste) {
+  case "a":
+  case "ArrowLeft":  //» Beide tun dasselbe
+    console.log("links");
+    break;
+  case "d":
+    console.log("rechts");
+    break;
+  default:
+    console.log("nichts");
+}
+```
+?? Was passiert, wenn `break` fehlt?
++ Der nächste Fall läuft auch
+- Die Schleife endet
+- Ein Fehler
+= Darum nie vergessen.
+!! `const ampel = "gelb";` Mit switch: rot `Stopp`, gelb `Achtung`, grün `Los`, sonst `Kaputt`.
+```start
+const ampel = "gelb";
+```
+```loesung
+const ampel = "gelb";
+switch (ampel) {
+  case "rot":
+    console.log("Stopp");
+    break;
+  case "gelb":
+    console.log("Achtung");
+    break;
+  case "grün":
+    console.log("Los");
+    break;
+  default:
+    console.log("Kaputt");
+}
+```
+% code /switch/ | Benutze switch
+## for
+`for (let i = 0; i < 5; i++)`: Start, Bedingung, Schritt. Es läuft von 0 bis 4. Die drei Teile sind durch Semikolons getrennt.
+```demo
+for (let i = 0; i < 3; i++) {
+  console.log("Runde", i);
+}
+let zeile = "";
+for (let i = 10; i > 0; i -= 3) zeile += i + " ";  //» Rückwärts
+console.log(zeile);
+```
+?? Wie oft läuft `for (let i = 1; i <= 4; i++)`?
++ 4-mal
+- 3-mal
+- 5-mal
+= 1, 2, 3 und 4.
+!! Rechne die Summe aller Zahlen von 1 bis 100 mit einer Schleife aus und gib sie aus.
+```loesung
+let summe = 0;
+for (let i = 1; i <= 100; i++) {
+  summe += i;
+}
+console.log(summe);
+```
+% code /for\s*\(/ | Benutze for
+## while, break, continue
+`while (frage)` läuft, solange die Frage stimmt. `break` beendet, `continue` springt zur nächsten Runde. Eine Endlosschleife friert die **ganze Webseite** ein, also pass auf.
+```demo
+let n = 1;
+while (n < 100) n *= 3;
+console.log(n);
+for (const x of [4, -1, 7, 99, 5]) {
+  if (x < 0) continue;
+  if (x === 99) break;  //» Hier ist Schluss
+  console.log(x);
+}
+```
+?? Was passiert mit der Seite bei `while (true) {}`?
++ Sie hängt und reagiert nicht mehr
+- Nichts
+- Sie lädt neu
+= JavaScript macht immer nur eine Sache auf einmal.
+!! Finde mit while die erste Zahl über 200, die durch 23 teilbar ist, und gib sie aus.
+```loesung
+let n = 201;
+while (n % 23 !== 0) {
   n++;
-  if (n === 4) {
-    clearInterval(id);
-    console.log("Fertig");
-  }
-}, 50);
+}
+console.log(n);
 ```
-% code /clearInterval\(/ | Stopp das Intervall
-## Promises
-Ein **Promise** ist ein Versprechen: Das Ergebnis kommt später. Mit `.then(f)` sagst du, was dann passiert, mit `.catch(f)`, was bei einem Fehler. Alles, was länger dauert (Laden, Kamera), liefert Promises.
+% code /while\s*\(/ | Benutze while
+
+# JavaScript: Texte | art js
+Suchen, schneiden, ersetzen.
+## Länge und Zeichen
+`s.length` ist die Länge (ohne Klammern!), `s[0]` das erste Zeichen, `s.at(-1)` das letzte. Texte kann man nicht verändern, nur neue bauen.
 ```demo
-const warte = ms => new Promise(fertig => setTimeout(fertig, ms));
-warte(100).then(() => console.log("100 ms um"));
-Promise.reject(new Error("kaputt")).catch(e => console.log(e.message));
-console.log("läuft weiter");
+const s = "Klammer";
+console.log(s.length, s[0], s.at(-1));
+console.log(s.toUpperCase(), s.toLowerCase());
+console.log(s);  //» Unverändert
 ```
-?? Was ist ein Promise?
-+ Ein Platzhalter für ein Ergebnis, das noch kommt
-- Eine Schleife
-- Ein Fehler
-= Wie ein Abholschein.
-!! Schreibe `hole(name)`, das nach 50 ms den Text `Daten von ` plus Name liefert (Promise). Gib das Ergebnis für `"Mia"` mit then aus.
-```loesung
-function hole(name) {
-  return new Promise(fertig => setTimeout(() => fertig("Daten von " + name), 50));
-}
-hole("Mia").then(t => console.log(t));
-```
-% code /new Promise\(/ | Baue ein Promise
-% code /\.then\(|await/ | Warte auf das Ergebnis
-## async und await
-Mit `await` wartest du auf ein Promise, ohne then. Das geht nur in einer Funktion mit `async`. Der Code liest sich wieder von oben nach unten, und die Seite bleibt trotzdem bedienbar.
-```demo
-const warte = ms => new Promise(f => setTimeout(f, ms));
-async function start() {
-  console.log("3");
-  await warte(100);
-  console.log("2");
-  await warte(100);
-  console.log("1");
-}
-start();
-console.log("Die Seite läuft weiter");  //» Kommt nach der 3
-```
-?? Wo darf `await` stehen?
-+ In einer async-Funktion
-- Überall
-- Nur in Schleifen
-= Auch ganz oben in Modulen geht es.
-!! Schreibe `async function ampel()`, die Rot, Grün, Gelb mit je 50 ms Pause ausgibt. Rufe sie auf.
-```loesung
-const warte = ms => new Promise(f => setTimeout(f, ms));
-async function ampel() {
-  for (const f of ["Rot", "Grün", "Gelb"]) {
-    console.log(f);
-    await warte(50);
-  }
-}
-ampel();
-```
-% code /\bawait\b/ | Benutze await
-## Gleichzeitig laden
-Drei Dinge nacheinander mit await dauern dreimal so lang. `Promise.all([a, b, c])` startet alle zusammen und wartet, bis alle fertig sind. Die Ergebnisse kommen in der richtigen Reihenfolge.
-```demo
-const lade = (name, ms) => new Promise(f => setTimeout(() => f(name), ms));
-async function start() {
-  const t = Date.now();
-  const r = await Promise.all([lade("Bild", 150), lade("Text", 50), lade("Ton", 100)]);
-  console.log(r);
-  console.log(Date.now() - t < 280);  //» So lang wie das Langsamste
-}
-start();
-```
-?? Drei Dinge dauern 1, 2 und 3 Sekunden. Wie lang dauert Promise.all?
-+ Etwa 3 Sekunden
-- 6 Sekunden
-- 1 Sekunde
-= Alle laufen gleichzeitig.
-!! Mit der gegebenen `preis`-Funktion: Hol die Preise von Apfel, Brot und Käse gleichzeitig und gib die Summe aus.
+?? Was ist richtig?
++ `s.length`
+- `s.length()`
+- `length(s)`
+= length ist eine Eigenschaft, keine Funktion.
+!! `const name = "alexandra";` Gib den Namen mit großem Anfangsbuchstaben aus (erstes Zeichen groß, Rest mit `slice(1)`).
 ```start
-const preis = w => new Promise(f => setTimeout(() => f({ Apfel: 1, Brot: 3, Käse: 7 }[w]), 60));
+const name = "alexandra";
 ```
 ```loesung
-const preis = w => new Promise(f => setTimeout(() => f({ Apfel: 1, Brot: 3, Käse: 7 }[w]), 60));
-Promise.all(["Apfel", "Brot", "Käse"].map(preis)).then(p => {
-  console.log(p.reduce((s, x) => s + x, 0));
-});
+const name = "alexandra";
+console.log(name[0].toUpperCase() + name.slice(1));
 ```
-% code /Promise\.all\(/ | Benutze Promise.all
-## try und catch
-Fehler fängst du mit `try { } catch (e) { }`. `e.message` ist der Grund. `finally` läuft immer. Mit `throw new Error("...")` meldest du selbst einen Fehler. Das klappt auch mit await.
+% code /toUpperCase\(\)/ | Benutze toUpperCase
+## slice
+`s.slice(von, bis)` schneidet ein Stück aus, das Ende zählt nicht mit. Negative Zahlen zählen von hinten. Das geht genauso bei Listen.
 ```demo
-function teile(a, b) {
-  if (b === 0) throw new Error("Teilen durch 0");
-  return a / b;
-}
-try {
-  console.log(teile(6, 2));
-  console.log(teile(1, 0));
-  console.log("kommt nie");
-} catch (e) {
-  console.log("Fehler:", e.message);
-} finally {
-  console.log("Ende");
-}
+const datum = "2026-12-24";
+console.log(datum.slice(0, 4));
+console.log(datum.slice(5, 7));
+console.log(datum.slice(-2));  //» Die letzten zwei
 ```
-?? Was passiert mit dem Rest von `try` nach einem Fehler?
-+ Er wird übersprungen
-- Er läuft weiter
-- Er wird wiederholt
-= Es geht direkt bei catch weiter.
-!! Schreibe `lies(text)`, die `JSON.parse(text)` liefert oder bei kaputtem Text `null`. Gib `lies('{"a": 5}').a` und `lies("quatsch")` aus.
+?? Was ist `"abcdef".slice(1, 3)`?
++ `bc`
+- `bcd`
+- `ab`
+= Stelle 1 und 2.
+!! `const datei = "bild.final.png";` Gib die letzten drei Zeichen aus.
+```start
+const datei = "bild.final.png";
+```
 ```loesung
-function lies(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
+const datei = "bild.final.png";
+console.log(datei.slice(-3));
+```
+% code /slice\(/ | Benutze slice
+## Suchen
+`includes` fragt, ob etwas vorkommt. `startsWith` und `endsWith` prüfen die Ränder. `indexOf` liefert die Stelle oder -1.
+```demo
+const mail = "mia@web.de";
+console.log(mail.includes("@"));
+console.log(mail.endsWith(".de"), mail.startsWith("ben"));
+console.log(mail.indexOf("@"), mail.indexOf("x"));
+```
+?? Was liefert `indexOf`, wenn nichts gefunden wird?
++ -1
+- 0
+- false
+= 0 wäre ja die erste Stelle.
+!! Schreibe `istMail(s)`: wahr, wenn ein `@` vorkommt und der Text nicht damit beginnt. Gib es für `"mia@web.de"` und `"@web"` aus.
+```loesung
+function istMail(s) {
+  return s.includes("@") && !s.startsWith("@");
+}
+console.log(istMail("mia@web.de"));
+console.log(istMail("@web"));
+```
+% js istMail("hallo") === false | Ohne @ ist es keine Adresse
+## replaceAll und trim
+`replace` ersetzt nur den **ersten** Treffer, `replaceAll` alle. `trim()` schneidet Leerraum an beiden Enden ab, das brauchst du bei jeder Eingabe.
+```demo
+console.log("a-b-c".replace("-", "+"));
+console.log("a-b-c".replaceAll("-", "+"));
+console.log("[" + "  Mia ".trim() + "]");
+```
+?? Was ist `"aaa".replace("a", "b")`?
++ `baa`
+- `bbb`
+- `b`
+= Nur das erste wird ersetzt.
+!! `const roh = "  1.299,00 ";` Säubere die Ränder, entferne den Punkt, mach aus dem Komma einen Punkt, wandle in eine Zahl um und gib sie aus.
+```start
+const roh = "  1.299,00 ";
+```
+```loesung
+const roh = "  1.299,00 ";
+console.log(Number(roh.trim().replace(".", "").replace(",", ".")));
+```
+% code /replace/ | Benutze replace
+## split und join
+`s.split(",")` macht eine Liste aus Text, `liste.join("-")` macht Text aus einer Liste. Mit `split("")` bekommst du einzelne Zeichen.
+```demo
+const teile = "rot,grün,blau".split(",");
+console.log(teile.length, teile[1]);
+console.log(teile.join(" | "));
+console.log("Regal".split("").reverse().join(""));  //» Umgedreht
+```
+?? Was ist `["a", "b"].join("")`?
++ `ab`
+- `a,b`
+- `a b`
+= Der leere Trenner setzt nichts dazwischen.
+!! `const satz = "ich lerne code";` Mach daraus `ich-lerne-code` mit split und join.
+```start
+const satz = "ich lerne code";
+```
+```loesung
+const satz = "ich lerne code";
+console.log(satz.split(" ").join("-"));
+```
+% code /\.join\(/ | Benutze join
+## padStart und repeat
+`padStart(2, "0")` füllt vorne auf, bis die Länge stimmt: aus 7 wird 07. `repeat(3)` wiederholt. Damit baut man Uhren und Tabellen in Text.
+```demo
+const min = 5, sek = 7;
+console.log(`${min}:${String(sek).padStart(2, "0")}`);
+console.log("=".repeat(10));
+console.log("Mia".padEnd(8, ".") + "90");
+```
+?? Warum `String(sek)`?
++ padStart gibt es nur bei Texten
+- Sonst wird gerundet
+- Weil sek zu klein ist
+= Zahlen haben die Methode nicht.
+!! Schreibe `uhr(sekunden)`, die `2:05` für 125 liefert. Gib `uhr(125)` und `uhr(59)` aus.
+```loesung
+function uhr(sekunden) {
+  const m = Math.floor(sekunden / 60);
+  return `${m}:${String(sekunden % 60).padStart(2, "0")}`;
+}
+console.log(uhr(125));
+console.log(uhr(59));
+```
+% js uhr(600) === "10:00" | Zehn Minuten sind 10:00
+## Reguläre Ausdrücke
+Zwischen `/ /` beschreibst du ein Muster: `\d` Ziffer, `\w` Buchstabe oder Ziffer, `+` eins oder mehr, `^` Anfang, `$` Ende. `test` prüft, `match` mit `g` liefert alle Treffer, `replace` ersetzt nach Muster.
+```demo
+console.log(/^\d{5}$/.test("89073"));  //» Genau 5 Ziffern
+console.log("Raum 12, Platz 7".match(/\d+/g));
+console.log("Tel 0171-55".replace(/\d/g, "#"));
+```
+?? Was bedeutet das `g` am Ende?
++ Alle Treffer, nicht nur der erste
+- Groß und klein egal
+- Ganze Zahl
+= g steht für global, i wäre für egal ob groß oder klein.
+!! Schreibe `sicher(pw)`: wahr, wenn das Passwort mindestens 8 Zeichen und mindestens eine Ziffer hat. Gib es für `"geheim"`, `"geheimnis"` und `"geheim123"` aus.
+```loesung
+function sicher(pw) {
+  return pw.length >= 8 && /\d/.test(pw);
+}
+console.log(sicher("geheim"));
+console.log(sicher("geheimnis"));
+console.log(sicher("geheim123"));
+```
+% js sicher("12345678") === true | Nur Ziffern mit 8 Zeichen reichen
+### Wortspiel
+Ein Text, viele Fragen.
+!! Schreibe `auswertung(satz)`: liefert ein Objekt mit `worte` (Anzahl), `laengstes` (Wort) und `palindrome` (Liste aller Wörter ab 3 Buchstaben, die rückwärts gleich sind, klein geschrieben). Gib für `"Anna und Otto essen im Lager Rentner Pizza"` die drei Werte in drei Zeilen aus, die Liste mit Komma verbunden.
+```loesung
+function auswertung(satz) {
+  const w = satz.split(" ");
+  let laengstes = "";
+  const palindrome = [];
+  for (const x of w) {
+    if (x.length > laengstes.length) laengstes = x;
+    const k = x.toLowerCase();
+    if (k.length >= 3 && k === k.split("").reverse().join("")) palindrome.push(k);
   }
+  return { worte: w.length, laengstes, palindrome };
 }
-console.log(lies('{"a": 5}').a);
-console.log(lies("quatsch"));
+const a = auswertung("Anna und Otto essen im Lager Rentner Pizza");
+console.log(a.worte);
+console.log(a.laengstes);
+console.log(a.palindrome.join(","));
 ```
-% code /\bcatch\b/ | Benutze try und catch
-## JSON
-`JSON.stringify(o)` macht Text aus Daten, `JSON.parse(t)` Daten aus Text. So speichert und verschickt man alles im Web. Funktionen und undefined gehen dabei verloren. Mit `null, 2` wird es schön eingerückt.
+~ Zerlege den Satz in Wörter
+~ Merke dir das längste
+~ Dreh jedes Wort klein geschrieben um und vergleiche
+* `k.split("").reverse().join("")` dreht ein Wort um.
+% js auswertung("a b").palindrome.length === 0 | Kurze Wörter zählen nicht
+
+# JavaScript: Listen | art js
+Arrays mit allen wichtigen Methoden.
+## Listen anlegen und ändern
+Eckige Klammern, gezählt ab 0. `push` hängt hinten an, `pop` nimmt hinten weg, `unshift` und `shift` machen das vorne. `length` ist die Anzahl.
 ```demo
-const stand = { level: 3, tasche: ["Seil"], lauf: () => 1 };
-const text = JSON.stringify(stand);
-console.log(text);  //» lauf ist weg
-console.log(JSON.parse(text).tasche[0]);
-console.log(JSON.stringify({ a: 1 }, null, 2));
+const t = ["Mo", "Di"];
+t.push("Mi");
+t.unshift("So");  //» Vorne dazu
+console.log(t.length, t[0], t.at(-1));
+console.log(t.pop(), t.shift());
+console.log(t);
 ```
-?? Was geht bei JSON verloren?
-+ Funktionen
-- Zahlen
-- Listen
-= JSON kennt nur Daten, keinen Code.
-!! `const t = '[{"n":"Mia","p":40},{"n":"Ben","p":60}]';` Lies den Text ein und gib die Summe von p aus.
+?? Warum darf man eine `const`-Liste verändern?
++ const verbietet nur, die Variable neu zu belegen
+- Weil Listen keine Werte sind
+- Darf man nicht
+= Der Inhalt darf sich ändern, die Liste bleibt dieselbe.
+!! `const schlange = ["Mia", "Ben"];` Cem stellt sich hinten an, der Vorderste kommt dran (ausgeben). Gib danach die Länge aus.
 ```start
-const t = '[{"n":"Mia","p":40},{"n":"Ben","p":60}]';
+const schlange = ["Mia", "Ben"];
 ```
 ```loesung
-const t = '[{"n":"Mia","p":40},{"n":"Ben","p":60}]';
-console.log(JSON.parse(t).reduce((s, x) => s + x.p, 0));
+const schlange = ["Mia", "Ben"];
+schlange.push("Cem");
+console.log(schlange.shift());
+console.log(schlange.length);
 ```
-% code /JSON\.parse\(/ | Benutze JSON.parse
-## Datum
-`new Date(2026, 11, 24)` ist der 24. Dezember: Monate zählen ab **0**! `getFullYear`, `getMonth`, `getDate`, `getDay` holen Teile. `toLocaleDateString("de-DE", ...)` schreibt es schön. Zwei Daten abgezogen ergeben Millisekunden.
+% code /\.push\(/ | Benutze push
+% code /\.shift\(\)/ | Benutze shift
+## Durchlaufen
+`for (const x of liste)` holt die Einträge. Mit `entries()` bekommst du die Nummer dazu. `forEach` macht dasselbe mit einer Funktion. Vorsicht: `for ... in` liefert die Nummern als Text, nicht die Einträge.
 ```demo
-const d = new Date(2026, 11, 24);  //» 11 ist Dezember
-console.log(d.getFullYear(), d.getMonth() + 1, d.getDate());
-console.log(d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }));
-const tage = (Date.UTC(2026, 11, 24) - Date.UTC(2026, 11, 1)) / 86_400_000;
-console.log(tage);
+const t = ["rot", "blau"];
+for (const farbe of t) console.log(farbe);
+for (const [i, farbe] of t.entries()) console.log(i, farbe);
+t.forEach((farbe, i) => console.log(i + 1 + ".", farbe));
 ```
-?? Welcher Monat ist `new Date(2026, 0, 1)`?
-+ Januar
-- Dezember
-- Ein Fehler
-= Der erste Monat hat die Nummer 0.
-!! Gib aus, wie viele Tage zwischen dem 1.3.2026 und dem 10.4.2026 liegen. Benutze `Date.UTC`.
-```loesung
-console.log((Date.UTC(2026, 3, 10) - Date.UTC(2026, 2, 1)) / 86400000);
-```
-% code /Date/ | Rechne mit Date
-### Wettrennen
-Drei Läufer, die gleichzeitig starten.
-!! Schreibe `async function rennen()`. `laeufer` hat Namen und Zeiten in ms. Alle starten gleichzeitig, jeder meldet sich im Ziel mit Platz: `1. Ben`. Sind alle da, gib `Rennen vorbei` aus.
+?? Was liefert `for (const x in ["a", "b"])`?
++ "0" und "1"
+- "a" und "b"
+- Einen Fehler
+= in gibt die Schlüssel, of die Werte.
+!! `const preise = [4, 10, 6];` Gib mit `of` die Summe aus.
 ```start
-const laeufer = [["Mia", 150], ["Ben", 50], ["Cem", 250]];
-const warte = ms => new Promise(f => setTimeout(f, ms));
+const preise = [4, 10, 6];
 ```
 ```loesung
-const laeufer = [["Mia", 150], ["Ben", 50], ["Cem", 250]];
-const warte = ms => new Promise(f => setTimeout(f, ms));
-async function rennen() {
-  let platz = 0;
-  await Promise.all(laeufer.map(async ([name, ms]) => {
-    await warte(ms);
-    platz++;
-    console.log(`${platz}. ${name}`);
-  }));
-  console.log("Rennen vorbei");
+const preise = [4, 10, 6];
+let summe = 0;
+for (const p of preise) summe += p;
+console.log(summe);
+```
+% code /\bof\b/ | Benutze for ... of
+## map
+`liste.map(f)` baut eine **neue** Liste, in der f auf jeden Eintrag angewendet wurde. Gleich lang, andere Werte. Die alte bleibt, wie sie war.
+```demo
+const zahlen = [1, 2, 3];
+const doppelt = zahlen.map(x => x * 2);
+console.log(doppelt, zahlen);
+console.log(["mia", "ben"].map(n => n.toUpperCase()));
+```
+?? Wie lang ist das Ergebnis von map?
++ So lang wie die alte Liste
+- Kürzer
+- Kommt darauf an
+= Aus jedem Eintrag wird genau einer.
+!! `const namen = ["Mia", "Ben"];` Baue mit map eine Liste `["Hallo Mia", "Hallo Ben"]` und gib sie mit `, ` verbunden aus.
+```start
+const namen = ["Mia", "Ben"];
+```
+```loesung
+const namen = ["Mia", "Ben"];
+console.log(namen.map(n => "Hallo " + n).join(", "));
+```
+% code /\.map\(/ | Benutze map
+## filter
+`liste.filter(regel)` liefert eine neue Liste mit allen Einträgen, für die die Regel wahr ist. Kombiniert mit map entsteht eine Kette, die man wie einen Satz liest.
+```demo
+const alter = [12, 7, 15, 9];
+console.log(alter.filter(a => a >= 10));
+console.log(alter.filter(a => a >= 10).map(a => a + 1));  //» Kette
+```
+?? Was liefert filter, wenn nichts passt?
++ Eine leere Liste
+- undefined
+- null
+= Die Länge ist dann 0.
+!! `const worte = ["Ei", "Banane", "Tee", "Apfel"];` Gib alle mit mehr als 3 Buchstaben mit Komma aus.
+```start
+const worte = ["Ei", "Banane", "Tee", "Apfel"];
+```
+```loesung
+const worte = ["Ei", "Banane", "Tee", "Apfel"];
+console.log(worte.filter(w => w.length > 3).join(","));
+```
+% code /\.filter\(/ | Benutze filter
+## reduce
+`reduce` macht aus einer Liste **einen** Wert. Die Funktion bekommt das bisherige Ergebnis und den nächsten Eintrag. Der Startwert steht am Ende und ist wichtig: Bei einer leeren Liste kommt er heraus.
+```demo
+const t = [5, 8, 2];
+console.log(t.reduce((summe, x) => summe + x, 0));  //» Startwert 0
+console.log(t.reduce((max, x) => Math.max(max, x), -Infinity));
+```
+?? Was liefert `[].reduce((s, x) => s + x, 0)`?
++ 0
+- undefined
+- Einen Fehler
+= Ohne Startwert wäre es ein Fehler.
+!! `const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];` Gib den Gesamtpreis mit reduce aus.
+```start
+const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];
+```
+```loesung
+const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];
+console.log(korb.reduce((s, x) => s + x.preis * x.menge, 0));
+```
+% code /\.reduce\(/ | Benutze reduce
+## find, some, every
+`find` liefert den **ersten** passenden Eintrag (oder undefined), `findIndex` seine Nummer. `some` fragt „mindestens einer?“, `every` „alle?“. `includes` sucht nach einem genauen Wert.
+```demo
+const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }];
+console.log(s.find(x => x.p > 50).n);
+console.log(s.some(x => x.p > 80), s.every(x => x.p > 80));
+console.log([1, 2, 3].includes(2));
+```
+?? Unterschied zwischen find und filter?
++ find liefert einen Eintrag, filter eine Liste
+- find ist für Texte
+- Es gibt keinen
+= find hört beim ersten Treffer auf.
+!! `const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];` Schreibe `pin(name)`, die die Pin oder `"unbekannt"` liefert. Gib `pin("ben")` und `pin("zoe")` aus.
+```start
+const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];
+```
+```loesung
+const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];
+function pin(name) {
+  const k = konten.find(x => x.name === name);
+  return k ? k.pin : "unbekannt";
 }
-rennen();
+console.log(pin("ben"));
+console.log(pin("zoe"));
 ```
-~ Ein Zähler für den Platz
-~ Alle Läufer mit `map` in Promises verwandeln
-~ Mit `Promise.all` auf alle warten
-* Eine Pfeilfunktion darf auch `async` sein.
-% code /Promise\.all\(/ | Benutze Promise.all
+% code /\.find\(/ | Benutze find
+## sort
+**Falle:** `sort()` ohne Regel sortiert wie Texte, dann kommt 10 vor 9! Für Zahlen gibst du `(a, b) => a - b` an: negativ heißt a zuerst. sort verändert die Liste, `toSorted` liefert eine neue. Für Texte mit Umlauten nimmst du `localeCompare`.
+```demo
+console.log([10, 9, 1].sort());  //» 1, 10, 9
+console.log([10, 9, 1].sort((a, b) => a - b));
+console.log([10, 9, 1].sort((a, b) => b - a));  //» Absteigend
+console.log(["Zoe", "Änne", "Ben"].sort((a, b) => a.localeCompare(b, "de")));
+```
+?? Wie sortierst du Zahlen absteigend?
++ `sort((a, b) => b - a)`
+- `sort()`
+- `sort("desc")`
+= b minus a dreht die Ordnung um.
+!! `const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];` Gib die Namen nach Punkten absteigend mit ` > ` verbunden aus.
+```start
+const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];
+```
+```loesung
+const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];
+s.sort((a, b) => b.p - a.p);
+console.log(s.map(x => x.n).join(" > "));
+```
+% code /sort\(|toSorted\(/ | Benutze sort
+## splice
+`liste.splice(stelle, anzahl, ...neue)` löscht und fügt **mitten** in der Liste ein. Es verändert die Liste und liefert das Gelöschte. Nicht mit `slice` verwechseln, das nur kopiert.
+```demo
+const t = ["a", "b", "c", "d"];
+console.log(t.splice(1, 2));  //» Ab Stelle 1 zwei löschen
+console.log(t);
+t.splice(1, 0, "X");  //» Nichts löschen, X einfügen
+console.log(t);
+```
+?? Was macht `t.splice(0, 1)`?
++ Es löscht den ersten Eintrag
+- Es löscht alles
+- Es kopiert den ersten
+= Ab Stelle 0 genau einen.
+!! `const aufgaben = ["lesen", "quatsch", "code"];` Finde `"quatsch"` mit indexOf, lösche ihn mit splice und gib die Liste mit Komma aus.
+```start
+const aufgaben = ["lesen", "quatsch", "code"];
+```
+```loesung
+const aufgaben = ["lesen", "quatsch", "code"];
+aufgaben.splice(aufgaben.indexOf("quatsch"), 1);
+console.log(aufgaben.join(","));
+```
+% code /\.splice\(/ | Benutze splice
+## Drei Punkte: Spread und Rest
+`...liste` packt eine Liste aus. So kopierst und verbindest du Listen: `[...a, ...b]`. Links vom `=` sammelt es den Rest: `const [erster, ...rest] = liste`.
+```demo
+const a = [1, 2], b = [3];
+console.log([...a, ...b, 4]);
+console.log(Math.max(...a, ...b));  //» max will einzelne Zahlen
+const [erster, ...rest] = ["Gold", "Silber", "Bronze"];
+console.log(erster, rest);
+```
+?? Wie kopierst du eine Liste?
++ `[...liste]`
+- `liste`
+- `(liste)`
+= `const b = a` wäre nur ein zweiter Name.
+!! `const alt = [5, 1, 3];` Mach eine Kopie, sortiere **nur** die Kopie aufsteigend, gib erst die Kopie, dann alt mit Komma verbunden aus.
+```start
+const alt = [5, 1, 3];
+```
+```loesung
+const alt = [5, 1, 3];
+const neu = [...alt].sort((a, b) => a - b);
+console.log(neu.join(","));
+console.log(alt.join(","));
+```
+% code /\.\.\.alt|toSorted|slice\(\)/ | Kopiere mit ...
+## Set und Map
+Ein `Set` enthält jeden Wert nur einmal, `[...new Set(liste)]` entfernt Doppelte. Eine `Map` ist ein Wörterbuch, dessen Schlüssel alles sein dürfen: `set`, `get`, `has`, `size`.
+```demo
+console.log([...new Set([3, 1, 3, 2, 1])]);
+const m = new Map([["Mia", 90]]);
+m.set("Ben", 75);
+console.log(m.get("Ben"), m.has("Zoe"), m.size);
+for (const [name, p] of m) console.log(name, p);
+```
+?? Was ist `new Set("anna").size`?
++ 2
+- 4
+- 1
+= Nur a und n.
+!! `const stimmen = ["Rot", "Blau", "Rot"];` Zähle mit einer Map und gib jedes Paar als `Rot: 2` aus.
+```start
+const stimmen = ["Rot", "Blau", "Rot"];
+```
+```loesung
+const stimmen = ["Rot", "Blau", "Rot"];
+const z = new Map();
+for (const s of stimmen) z.set(s, (z.get(s) ?? 0) + 1);
+for (const [k, n] of z) console.log(`${k}: ${n}`);
+```
+% code /new Map\(/ | Benutze eine Map
+### Einkaufsliste
+Listen-Methoden im Zusammenspiel.
+!! Aus `waren` sollen herauskommen: die Namen aller Waren unter 5 Euro, alphabetisch mit Komma; der Gesamtwert (preis mal menge) aller Waren; die teuerste Ware. Drei Zeilen, ohne for-Schleife.
+```start
+const waren = [
+  { name: "Milch", preis: 1.5, menge: 4 },
+  { name: "Käse", preis: 8, menge: 1 },
+  { name: "Brot", preis: 4, menge: 2 },
+  { name: "Apfel", preis: 0.5, menge: 10 },
+];
+```
+```loesung
+const waren = [
+  { name: "Milch", preis: 1.5, menge: 4 },
+  { name: "Käse", preis: 8, menge: 1 },
+  { name: "Brot", preis: 4, menge: 2 },
+  { name: "Apfel", preis: 0.5, menge: 10 },
+];
+console.log(waren.filter(w => w.preis < 5).map(w => w.name).sort().join(","));
+console.log(waren.reduce((s, w) => s + w.preis * w.menge, 0));
+console.log([...waren].sort((a, b) => b.preis - a.preis)[0].name);
+```
+~ Filtern, dann nur die Namen, dann sortieren
+~ Für die Summe `reduce`
+~ Nach Preis absteigend sortieren und den ersten nehmen
+* Hänge die Methoden aneinander.
+% nicht /\bfor\s*\(/ | Ohne for-Schleife

@@ -1,870 +1,885 @@
-# JavaScript: Werte | art js
-Die Sprache, die in jeder Webseite steckt, Befehl für Befehl.
-## console.log
-`console.log()` schreibt in die **Konsole**. Besucher sehen sie nicht, du öffnest sie im Browser mit F12. Mehrere Dinge trennst du mit Kommas. Eine Anweisung endet mit einem Semikolon.
+# CSS: Größe, Farbe, Schrift
+Die Eigenschaften, die du jeden Tag brauchst.
+## Das Kastenmodell
+Jedes Element ist ein Kasten: innen der Inhalt, dann `padding`, dann `border`, außen `margin`. Normalerweise kommt padding zur Breite **dazu**: 200 plus zweimal 20 sind 240. Mit `box-sizing: border-box` bleibt es bei 200, darum schreibt man das ganz oben für alles.
 ```demo
-console.log("Hallo");
-console.log("Punkte:", 40, true);  //» Drei Dinge, mit Leerzeichen dazwischen
-console.log(2 + 3);
+<style>
+  .a, .b { width: 200px; padding: 20px; background: gold; margin-bottom: 10px; }
+  .b { box-sizing: border-box; } /*» Bleibt 200 breit */
+</style>
+<div class="a">Ich bin 240 breit</div>
+<div class="b">Ich bin 200 breit</div>
 ```
-?? Wo erscheint `console.log`?
-+ In der Konsole des Browsers
-- Auf der Webseite
-- In einem Fenster
-= Es ist zum Testen, nicht für Besucher.
-!! Gib `Level: 7` aus, die 7 als Zahl.
-```loesung
-console.log("Level:", 7);
-```
-% code /,\s*7\s*\)/ | Schreibe 7 als Zahl
-## let und const
-`let` legt eine Variable an, die sich ändern darf. `const` legt eine an, die nicht neu belegt werden darf. Nimm **immer const**, außer du weißt, dass sie sich ändert. Das alte `var` benutzt man nicht mehr.
-```demo
-let punkte = 10;
-punkte = 25;  //» Erlaubt
-const name = "Mia";
-// name = "Ben";   wäre ein Fehler
-console.log(name, punkte);
-```
-?? Was nimmst du für einen Zähler?
-+ let
-- const
-- var
-= Er ändert sich ja bei jedem Zählen.
-!! Lege `const max = 100` und `let leben = 80` an, erhöhe leben um 15 und gib `95 100` aus.
-```loesung
-const max = 100;
-let leben = 80;
-leben = leben + 15;
-console.log(leben, max);
-```
-% code /const\s+max/ | Lege max mit const an
-% code /let\s+leben/ | Lege leben mit let an
-## Die Typen
-JavaScript kennt `number`, `string`, `boolean`, `undefined`, `object` und `function`. `typeof` verrät den Typ. Für ganze Zahlen und Kommazahlen gibt es nur einen Typ. Listen sind auch objects, das prüfst du mit `Array.isArray`.
-```demo
-console.log(typeof 5, typeof 2.5);
-console.log(typeof "Hi", typeof true);
-console.log(typeof [1, 2], Array.isArray([1, 2]));  //» Listen sind objects
-let leer;
-console.log(typeof leer);
-```
-?? Was ist `typeof "42"`?
-+ string
-- number
-- object
-= Die Anführungszeichen machen Text daraus.
-!! Gib den Typ von `42` und darunter von `"42"` aus.
-```loesung
-console.log(typeof 42);
-console.log(typeof "42");
-```
-% code /typeof/ | Benutze typeof
-## Texte mit Lücken
-In **Backticks** `` ` `` setzt du mit `${...}` Werte ein. Auch Rechnungen gehen, und der Text darf über mehrere Zeilen laufen. Mit `+` geht es auch, ist aber schwerer zu lesen.
-```demo
-const name = "Mia", gold = 12;
-console.log(`${name} hat ${gold} Gold`);
-console.log(`Doppelt: ${gold * 2}`);
-console.log(name + " hat " + gold);  //» Die alte Art
-```
-?? Welche Zeichen brauchst du außen für `${...}`?
-+ Backticks
-- Doppelte Anführungszeichen
-- Einfache Anführungszeichen
-= In "..." steht ${name} einfach so da.
-!! `const ware = "Heft", preis = 3, menge = 4;` Gib `4 x Heft = 12 Euro` aus, die 12 berechnet.
+?? width 100, padding 10, border 5, ohne border-box. Wie breit ist der Kasten?
++ 130
+- 100
+- 115
+= Links und rechts zählen beide: 100 + 20 + 10.
+!! Mach `.box` genau 300 breit, mit 30px padding innen, ohne dass sie breiter wird.
 ```start
-const ware = "Heft", preis = 3, menge = 4;
+<style>
+  .box { background: gold; }
+</style>
+<div class="box">Kasten</div>
 ```
 ```loesung
-const ware = "Heft", preis = 3, menge = 4;
-console.log(`${menge} x ${ware} = ${menge * preis} Euro`);
+<style>
+  .box { background: gold; width: 300px; padding: 30px; box-sizing: border-box; }
+</style>
+<div class="box">Kasten</div>
 ```
-% code /`.*\$\{/ | Benutze Backticks mit Lücken
-## Rechnen
-`+ - * /`, dazu `%` für den Rest und `**` für hoch. Auch die Kurzformen `+=`, `-=`, `*=` und `++`. Teilen durch 0 ergibt `Infinity`, Unsinn ergibt `NaN` (*not a number*).
+% js $(".box").offsetWidth === 300 | Genau 300 breit
+% stil .box padding-left /^30px/ | 30px Innenabstand
+## Kurzformen für Abstände
+`margin: 10px 20px` heißt oben und unten 10, links und rechts 20. Vier Werte gehen im Uhrzeigersinn: oben, rechts, unten, links. `margin: 0 auto` schiebt einen Kasten mit fester Breite in die **Mitte**.
 ```demo
-console.log(7 / 2, 7 % 2, 2 ** 10);
-let x = 5;
-x += 3;
-x++;
-console.log(x);
-console.log(1 / 0, "abc" * 2);  //» Infinity und NaN
+<style>
+  .mitte { width: 200px; margin: 20px auto; background: gold; } /*» Mitte */
+  .innen { padding: 5px 40px 15px 0; background: #cde; } /*» oben rechts unten links */
+</style>
+<div class="mitte">In der Mitte</div>
+<div class="innen">Verschieden</div>
 ```
-?? Was bedeutet `NaN`?
-+ Das Ergebnis ist keine Zahl
-- Null
-- Neue Aufgabe nötig
-= Es entsteht, wenn man mit Unsinn rechnet.
-!! Gib aus, wie viele ganze Minuten 500 Sekunden sind (`Math.floor`) und darunter den Rest.
-```loesung
-console.log(Math.floor(500 / 60));
-console.log(500 % 60);
-```
-% code /%/ | Benutze %
-## Die Plus-Falle
-`+` klebt Texte zusammen, sobald **eine** Seite Text ist: `"5" + 3` ist `"53"`. Alle anderen Zeichen rechnen: `"5" * 3` ist 15. Aus Eingabefeldern kommt immer Text, darum wandelst du mit `Number()` um.
-```demo
-console.log("5" + 3);  //» 53
-console.log("5" - 3);  //» 2
-console.log(Number("5") + 3);
-console.log(Number("fünf"));
-```
-?? Was ist `"2" + "2"`?
-+ `22`
-- 4
-- NaN
-= Beides ist Text.
-!! `const a = "12", b = "30";` kommen aus Eingabefeldern. Gib ihre Summe als Zahl aus.
+?? Was bedeutet `padding: 5px 10px`?
++ Oben und unten 5, links und rechts 10
+- Links 5, rechts 10
+- Oben 5, unten 10
+= Zwei Werte: erst senkrecht, dann waagrecht.
+!! Mach `.box` 240 breit und setze sie waagrecht in die Mitte, oben 30px Abstand.
 ```start
-const a = "12", b = "30";
+<style>
+  .box { background: gold; }
+</style>
+<div class="box">Mitte</div>
 ```
 ```loesung
-const a = "12", b = "30";
-console.log(Number(a) + Number(b));
+<style>
+  .box { background: gold; width: 240px; margin: 30px auto 0; }
+</style>
+<div class="box">Mitte</div>
 ```
-% code /Number\(|parseInt\(|parseFloat\(|\+a|\+b/ | Wandle in Zahlen um
-## Math
-`Math.round`, `floor`, `ceil` runden, `Math.max` und `min` vergleichen, `Math.random()` liefert eine Kommazahl von 0 bis unter 1. Für einen Würfel: mal 6, abrunden, plus 1.
+% js Math.abs($(".box").getBoundingClientRect().left - (document.documentElement.clientWidth - 240) / 2) < 2 | Sie ist in der Mitte
+% stil .box margin-top /^30px/ | Oben 30px
+## Einheiten
+`px` ist fest. `%` richtet sich nach dem Elternkasten. `rem` ist die Grundschriftgröße (16px), `em` die Schriftgröße des Elements. `vw` und `vh` sind Hundertstel vom Bildschirm, `ch` die Breite einer Null. Für Schrift und Abstände nimm am besten `rem`, dann wächst alles mit, wenn jemand größere Schrift einstellt.
 ```demo
-console.log(Math.round(2.6), Math.floor(2.6), Math.ceil(2.1));
-console.log(Math.max(4, 9, 2), Math.min(4, 9, 2));
-const w = Math.floor(Math.random() * 6) + 1;  //» 1 bis 6
-console.log(w >= 1 && w <= 6);
+<style>
+  .halb { width: 50%; background: gold; }
+  .gross { font-size: 2rem; }      /*» 32px */
+  .hoch { height: 20vh; background: #cde; } /*» 20 Prozent der Höhe */
+  p { max-width: 30ch; }            /*» Etwa 30 Zeichen */
+</style>
+<div class="halb">50%</div><p class="gross">2rem</p><div class="hoch">20vh</div>
 ```
-?? Was liefert `Math.floor(Math.random() * 10)`?
-+ Eine Zahl von 0 bis 9
-- Eine Zahl von 1 bis 10
-- Eine Zahl von 0 bis 10
-= Die 10 selbst kommt nie heraus.
-!! Schreibe eine Funktion `klemme(x, unten, oben)`, die x mit `Math.min` und `Math.max` in Grenzen hält. Gib `klemme(130, 0, 100)` und `klemme(-5, 0, 100)` aus.
-```loesung
-function klemme(x, unten, oben) {
-  return Math.max(unten, Math.min(oben, x));
-}
-console.log(klemme(130, 0, 100));
-console.log(klemme(-5, 0, 100));
-```
-% js klemme(50, 0, 100) === 50 | Werte dazwischen bleiben
-## Zahlen formen
-`(3.14159).toFixed(2)` rundet auf 2 Stellen und liefert **Text**. `toLocaleString("de-DE")` schreibt Zahlen so, wie man es in Deutschland gewohnt ist, auch als Euro.
-```demo
-console.log((3.14159).toFixed(2));
-console.log((1234567.5).toLocaleString("de-DE"));
-const euro = (9.5).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-console.log(euro.includes("9,50"));
-```
-?? Welchen Typ hat `(5).toFixed(2)`?
-+ string
-- number
-- object
-= Zum Weiterrechnen erst wieder mit Number umwandeln.
-!! `const preis = 4;` Gib `4.00 Euro` aus.
+?? Wie groß ist `1.5rem` normalerweise?
++ 24px
+- 15px
+- 150px
+= 16 mal 1.5.
+!! Die Überschrift soll `2.5rem` groß sein, `.halb` halb so breit wie die Seite.
 ```start
-const preis = 4;
-```
-```loesung
-const preis = 4;
-console.log(preis.toFixed(2) + " Euro");
-```
-% code /toFixed\(\s*2\s*\)/ | Benutze toFixed(2)
-## undefined und null
-`undefined` heißt: Da wurde nie etwas hingelegt. `null` heißt: **absichtlich** leer. Der häufigste Fehler in JavaScript ist `Cannot read properties of undefined`: Du fragst etwas ab, das es nicht gibt.
-```demo
-let a;
-const b = null;
-console.log(a, b);
-console.log(a == null, b == null);  //» Findet beides
-const spieler = { name: "Mia" };
-console.log(spieler.gold);  //» Gibt es nicht
-```
-?? Was liefert `spieler.gold`, wenn es gold nicht gibt?
-+ undefined
-- null
-- Einen Fehler
-= Erst spieler.gold.irgendwas wäre ein Fehler.
-!! `const wahl = null;` Gib `Nichts gewählt` aus, wenn wahl leer ist, sonst die Wahl.
-```start
-const wahl = null;
-```
-```loesung
-const wahl = null;
-if (wahl == null) {
-  console.log("Nichts gewählt");
-} else {
-  console.log(wahl);
-}
-```
+<style>
 
-# JavaScript: Entscheiden | art js
-Vergleiche, Logik und Schleifen.
-## Drei Gleichzeichen
-`===` prüft Wert **und** Typ. `==` wandelt vorher heimlich um: `"5" == 5` ist wahr, `"" == 0` auch. Das führt zu Fehlern, darum nimm immer `===` und `!==`.
-```demo
-console.log(5 === 5, "5" === 5);
-console.log("5" == 5, "" == 0);  //» Heimlich umgewandelt
-console.log(3 !== 4);
+</style>
+<h1>Titel</h1>
+<div class="halb" style="background: gold">Halb</div>
 ```
-?? Was ist `"1" === 1`?
-+ false
-- true
-- Ein Fehler
-= Text und Zahl sind verschiedene Typen.
-!! `const antwort = "7";` Gib aus, ob sie als Zahl genau gleich 7 ist (umwandeln und mit === vergleichen).
+```loesung
+<style>
+  h1 { font-size: 2.5rem; }
+  .halb { width: 50%; }
+</style>
+<h1>Titel</h1>
+<div class="halb" style="background: gold">Halb</div>
+```
+% stil h1 font-size /^40px/ | 2.5rem sind 40px
+% js Math.abs($(".halb").offsetWidth * 2 - $(".halb").parentElement.clientWidth) < 20 | Halb so breit
+## Farben schreiben
+Vier Arten: Namen (`gold`), Hex (`#ff8800`, je zwei Zeichen für Rot, Grün, Blau), `rgb(255 136 0)` und `hsl(32 100% 50%)`: Farbton im Kreis, Sättigung, Helligkeit. Mit hsl findest du leicht hellere und dunklere Töne. `/ 50%` macht durchsichtig.
+```demo
+<style>
+  div { padding: 10px; color: white; }
+  .a { background: hsl(210 80% 30%); }
+  .b { background: hsl(210 80% 45%); } /*» Nur heller */
+  .c { background: hsl(210 80% 45% / 40%); } /*» Halb durchsichtig */
+</style>
+<div class="a">dunkel</div><div class="b">heller</div><div class="c">durchsichtig</div>
+```
+?? Welche Zahl änderst du bei hsl für eine hellere Farbe?
++ Die dritte
+- Die erste
+- Die zweite
+= Farbton, Sättigung, Helligkeit.
+!! `.a` bekommt den Hintergrund `#ff0000`, `.b` dasselbe Rot mit halber Deckkraft (`rgb(255 0 0 / 50%)`).
 ```start
-const antwort = "7";
-```
-```loesung
-const antwort = "7";
-console.log(Number(antwort) === 7);
-```
-% code /===/ | Benutze ===
-## if und else
-Die Frage steht in runden Klammern, der Block in geschweiften. Mit `else if` prüfst du weitere Fälle, der erste Treffer gewinnt.
-```demo
-const punkte = 72;
-if (punkte >= 90) {
-  console.log("Sehr gut");
-} else if (punkte >= 50) {
-  console.log("Bestanden");
-} else {
-  console.log("Nochmal");
-}
-```
-?? Wie viele der Blöcke laufen?
-+ Genau einer
-- Alle, die stimmen
-- Der letzte immer
-= Nach dem ersten Treffer ist Schluss.
-!! `const stunde = 20;` Vor 12 `Morgen`, vor 18 `Tag`, sonst `Abend`.
-```start
-const stunde = 20;
-```
-```loesung
-const stunde = 20;
-if (stunde < 12) {
-  console.log("Morgen");
-} else if (stunde < 18) {
-  console.log("Tag");
-} else {
-  console.log("Abend");
-}
-```
-% code /else if/ | Benutze else if
-## Und, oder, Vorgabe
-`&&` und, `||` oder, `!` nicht. `??` liefert den rechten Wert nur, wenn links **nichts** ist (null oder undefined). `||` nimmt den rechten auch bei 0 und leerem Text, das ist oft falsch.
-```demo
-console.log(true && false, true || false, !true);
-const lautstaerke = 0;
-console.log(lautstaerke || 50);  //» 50, die 0 geht verloren
-console.log(lautstaerke ?? 50);  //» 0, richtig
-```
-?? Was ist `null ?? "Gast"`?
-+ `Gast`
-- null
-- true
-= Links ist nichts, also gilt rechts.
-!! `const daten = { name: "", level: 0 };` Gib mit `??` das Level mit der Vorgabe 1 aus und mit `||` den Namen mit der Vorgabe `Gast`.
-```start
-const daten = { name: "", level: 0 };
-```
-```loesung
-const daten = { name: "", level: 0 };
-console.log(daten.level ?? 1);
-console.log(daten.name || "Gast");
-```
-% code /\?\?/ | Benutze ??
-% code /\|\|/ | Benutze ||
-## Was zählt als falsch?
-Falsch sind: `false`, `0`, `""`, `null`, `undefined` und `NaN`. Alles andere ist wahr, auch die **leere Liste** `[]` und das leere Objekt! Bei Listen prüfst du darum die Länge.
-```demo
-console.log(Boolean(0), Boolean(""), Boolean(null));
-console.log(Boolean([]), Boolean("0"));  //» Beide wahr!
-const korb = [];
-console.log(korb.length ? "voll" : "leer");
-```
-?? Was ist `Boolean([])`?
-+ true
-- false
-- undefined
-= Anders als in Python zählt eine leere Liste als wahr.
-!! `const korb = [];` Gib `Korb ist leer` aus, wenn nichts darin ist, sonst die Anzahl.
-```start
-const korb = [];
-```
-```loesung
-const korb = [];
-if (korb.length === 0) {
-  console.log("Korb ist leer");
-} else {
-  console.log(korb.length);
-}
-```
-% code /\.length/ | Prüfe die Länge
-## Kurz entscheiden
-`frage ? ja : nein` ist ein if, das einen Wert liefert. Es passt mitten in einen Text mit Lücken.
-```demo
-const n = 1;
-console.log(`${n} ${n === 1 ? "Nachricht" : "Nachrichten"}`);
-const alter = 15;
-const preis = alter < 18 ? 5 : 9;
-console.log(preis);
-```
-?? Was ist `5 > 3 ? "a" : "b"`?
-+ a
-- b
-- true
-= Die Frage stimmt, also der erste Wert.
-!! `const online = false;` Gib `Status: offline` oder `Status: online` aus, mit `?` in einem Text mit Lücke.
-```start
-const online = false;
-```
-```loesung
-const online = false;
-console.log(`Status: ${online ? "online" : "offline"}`);
-```
-% code /\?[^?]*:/ | Benutze ? und :
-## switch
-Viele feste Möglichkeiten für einen Wert: `switch`. Jeder Fall endet mit `break`, sonst läuft der nächste mit. `default` ist der Rest.
-```demo
-const taste = "a";
-switch (taste) {
-  case "a":
-  case "ArrowLeft":  //» Beide tun dasselbe
-    console.log("links");
-    break;
-  case "d":
-    console.log("rechts");
-    break;
-  default:
-    console.log("nichts");
-}
-```
-?? Was passiert, wenn `break` fehlt?
-+ Der nächste Fall läuft auch
-- Die Schleife endet
-- Ein Fehler
-= Darum nie vergessen.
-!! `const ampel = "gelb";` Mit switch: rot `Stopp`, gelb `Achtung`, grün `Los`, sonst `Kaputt`.
-```start
-const ampel = "gelb";
-```
-```loesung
-const ampel = "gelb";
-switch (ampel) {
-  case "rot":
-    console.log("Stopp");
-    break;
-  case "gelb":
-    console.log("Achtung");
-    break;
-  case "grün":
-    console.log("Los");
-    break;
-  default:
-    console.log("Kaputt");
-}
-```
-% code /switch/ | Benutze switch
-## for
-`for (let i = 0; i < 5; i++)`: Start, Bedingung, Schritt. Es läuft von 0 bis 4. Die drei Teile sind durch Semikolons getrennt.
-```demo
-for (let i = 0; i < 3; i++) {
-  console.log("Runde", i);
-}
-let zeile = "";
-for (let i = 10; i > 0; i -= 3) zeile += i + " ";  //» Rückwärts
-console.log(zeile);
-```
-?? Wie oft läuft `for (let i = 1; i <= 4; i++)`?
-+ 4-mal
-- 3-mal
-- 5-mal
-= 1, 2, 3 und 4.
-!! Rechne die Summe aller Zahlen von 1 bis 100 mit einer Schleife aus und gib sie aus.
-```loesung
-let summe = 0;
-for (let i = 1; i <= 100; i++) {
-  summe += i;
-}
-console.log(summe);
-```
-% code /for\s*\(/ | Benutze for
-## while, break, continue
-`while (frage)` läuft, solange die Frage stimmt. `break` beendet, `continue` springt zur nächsten Runde. Eine Endlosschleife friert die **ganze Webseite** ein, also pass auf.
-```demo
-let n = 1;
-while (n < 100) n *= 3;
-console.log(n);
-for (const x of [4, -1, 7, 99, 5]) {
-  if (x < 0) continue;
-  if (x === 99) break;  //» Hier ist Schluss
-  console.log(x);
-}
-```
-?? Was passiert mit der Seite bei `while (true) {}`?
-+ Sie hängt und reagiert nicht mehr
-- Nichts
-- Sie lädt neu
-= JavaScript macht immer nur eine Sache auf einmal.
-!! Finde mit while die erste Zahl über 200, die durch 23 teilbar ist, und gib sie aus.
-```loesung
-let n = 201;
-while (n % 23 !== 0) {
-  n++;
-}
-console.log(n);
-```
-% code /while\s*\(/ | Benutze while
+<style>
 
-# JavaScript: Texte | art js
-Suchen, schneiden, ersetzen.
-## Länge und Zeichen
-`s.length` ist die Länge (ohne Klammern!), `s[0]` das erste Zeichen, `s.at(-1)` das letzte. Texte kann man nicht verändern, nur neue bauen.
-```demo
-const s = "Klammer";
-console.log(s.length, s[0], s.at(-1));
-console.log(s.toUpperCase(), s.toLowerCase());
-console.log(s);  //» Unverändert
+</style>
+<p class="a">voll</p>
+<p class="b">halb</p>
 ```
-?? Was ist richtig?
-+ `s.length`
-- `s.length()`
-- `length(s)`
-= length ist eine Eigenschaft, keine Funktion.
-!! `const name = "alexandra";` Gib den Namen mit großem Anfangsbuchstaben aus (erstes Zeichen groß, Rest mit `slice(1)`).
+```loesung
+<style>
+  .a { background: #ff0000; }
+  .b { background: rgb(255 0 0 / 50%); }
+</style>
+<p class="a">voll</p>
+<p class="b">halb</p>
+```
+% stil .a background-color /rgb\(255, 0, 0\)/ | Volles Rot
+% stil .b background-color /rgba\(255, 0, 0, 0\.5/ | Halb durchsichtig
+## Farbverläufe
+`linear-gradient(richtung, farbe1, farbe2)` ist ein Verlauf, `radial-gradient` geht von der Mitte aus, `conic-gradient` im Kreis. Mit harten Grenzen (`gold 50%, navy 50%`) werden daraus Streifen. Sie gehören zu `background`, nicht zu `color`.
+```demo
+<style>
+  div { height: 60px; margin: 6px; }
+  .a { background: linear-gradient(90deg, #14213d, #fca311); }
+  .b { background: linear-gradient(135deg, gold 50%, navy 50%); } /*» Harte Grenze */
+  .c { width: 60px; border-radius: 50%; background: conic-gradient(crimson 0 30%, #ddd 30%); } /*» Kreisdiagramm */
+</style>
+<div class="a"></div><div class="b"></div><div class="c"></div>
+```
+?? Was macht `linear-gradient(gold 50%, navy 50%)`?
++ Zwei Hälften mit harter Kante
+- Einen weichen Verlauf
+- Nur Gold
+= Beide Farben beginnen an derselben Stelle.
+!! Gib `.himmel` einen Verlauf von `#4a90d9` nach `#ffffff` von oben nach unten und 200px Höhe.
 ```start
-const name = "alexandra";
-```
-```loesung
-const name = "alexandra";
-console.log(name[0].toUpperCase() + name.slice(1));
-```
-% code /toUpperCase\(\)/ | Benutze toUpperCase
-## slice
-`s.slice(von, bis)` schneidet ein Stück aus, das Ende zählt nicht mit. Negative Zahlen zählen von hinten. Das geht genauso bei Listen.
-```demo
-const datum = "2026-12-24";
-console.log(datum.slice(0, 4));
-console.log(datum.slice(5, 7));
-console.log(datum.slice(-2));  //» Die letzten zwei
-```
-?? Was ist `"abcdef".slice(1, 3)`?
-+ `bc`
-- `bcd`
-- `ab`
-= Stelle 1 und 2.
-!! `const datei = "bild.final.png";` Gib die letzten drei Zeichen aus.
-```start
-const datei = "bild.final.png";
-```
-```loesung
-const datei = "bild.final.png";
-console.log(datei.slice(-3));
-```
-% code /slice\(/ | Benutze slice
-## Suchen
-`includes` fragt, ob etwas vorkommt. `startsWith` und `endsWith` prüfen die Ränder. `indexOf` liefert die Stelle oder -1.
-```demo
-const mail = "mia@web.de";
-console.log(mail.includes("@"));
-console.log(mail.endsWith(".de"), mail.startsWith("ben"));
-console.log(mail.indexOf("@"), mail.indexOf("x"));
-```
-?? Was liefert `indexOf`, wenn nichts gefunden wird?
-+ -1
-- 0
-- false
-= 0 wäre ja die erste Stelle.
-!! Schreibe `istMail(s)`: wahr, wenn ein `@` vorkommt und der Text nicht damit beginnt. Gib es für `"mia@web.de"` und `"@web"` aus.
-```loesung
-function istMail(s) {
-  return s.includes("@") && !s.startsWith("@");
-}
-console.log(istMail("mia@web.de"));
-console.log(istMail("@web"));
-```
-% js istMail("hallo") === false | Ohne @ ist es keine Adresse
-## replaceAll und trim
-`replace` ersetzt nur den **ersten** Treffer, `replaceAll` alle. `trim()` schneidet Leerraum an beiden Enden ab, das brauchst du bei jeder Eingabe.
-```demo
-console.log("a-b-c".replace("-", "+"));
-console.log("a-b-c".replaceAll("-", "+"));
-console.log("[" + "  Mia ".trim() + "]");
-```
-?? Was ist `"aaa".replace("a", "b")`?
-+ `baa`
-- `bbb`
-- `b`
-= Nur das erste wird ersetzt.
-!! `const roh = "  1.299,00 ";` Säubere die Ränder, entferne den Punkt, mach aus dem Komma einen Punkt, wandle in eine Zahl um und gib sie aus.
-```start
-const roh = "  1.299,00 ";
-```
-```loesung
-const roh = "  1.299,00 ";
-console.log(Number(roh.trim().replace(".", "").replace(",", ".")));
-```
-% code /replace/ | Benutze replace
-## split und join
-`s.split(",")` macht eine Liste aus Text, `liste.join("-")` macht Text aus einer Liste. Mit `split("")` bekommst du einzelne Zeichen.
-```demo
-const teile = "rot,grün,blau".split(",");
-console.log(teile.length, teile[1]);
-console.log(teile.join(" | "));
-console.log("Regal".split("").reverse().join(""));  //» Umgedreht
-```
-?? Was ist `["a", "b"].join("")`?
-+ `ab`
-- `a,b`
-- `a b`
-= Der leere Trenner setzt nichts dazwischen.
-!! `const satz = "ich lerne code";` Mach daraus `ich-lerne-code` mit split und join.
-```start
-const satz = "ich lerne code";
-```
-```loesung
-const satz = "ich lerne code";
-console.log(satz.split(" ").join("-"));
-```
-% code /\.join\(/ | Benutze join
-## padStart und repeat
-`padStart(2, "0")` füllt vorne auf, bis die Länge stimmt: aus 7 wird 07. `repeat(3)` wiederholt. Damit baut man Uhren und Tabellen in Text.
-```demo
-const min = 5, sek = 7;
-console.log(`${min}:${String(sek).padStart(2, "0")}`);
-console.log("=".repeat(10));
-console.log("Mia".padEnd(8, ".") + "90");
-```
-?? Warum `String(sek)`?
-+ padStart gibt es nur bei Texten
-- Sonst wird gerundet
-- Weil sek zu klein ist
-= Zahlen haben die Methode nicht.
-!! Schreibe `uhr(sekunden)`, die `2:05` für 125 liefert. Gib `uhr(125)` und `uhr(59)` aus.
-```loesung
-function uhr(sekunden) {
-  const m = Math.floor(sekunden / 60);
-  return `${m}:${String(sekunden % 60).padStart(2, "0")}`;
-}
-console.log(uhr(125));
-console.log(uhr(59));
-```
-% js uhr(600) === "10:00" | Zehn Minuten sind 10:00
-## Reguläre Ausdrücke
-Zwischen `/ /` beschreibst du ein Muster: `\d` Ziffer, `\w` Buchstabe oder Ziffer, `+` eins oder mehr, `^` Anfang, `$` Ende. `test` prüft, `match` mit `g` liefert alle Treffer, `replace` ersetzt nach Muster.
-```demo
-console.log(/^\d{5}$/.test("89073"));  //» Genau 5 Ziffern
-console.log("Raum 12, Platz 7".match(/\d+/g));
-console.log("Tel 0171-55".replace(/\d/g, "#"));
-```
-?? Was bedeutet das `g` am Ende?
-+ Alle Treffer, nicht nur der erste
-- Groß und klein egal
-- Ganze Zahl
-= g steht für global, i wäre für egal ob groß oder klein.
-!! Schreibe `sicher(pw)`: wahr, wenn das Passwort mindestens 8 Zeichen und mindestens eine Ziffer hat. Gib es für `"geheim"`, `"geheimnis"` und `"geheim123"` aus.
-```loesung
-function sicher(pw) {
-  return pw.length >= 8 && /\d/.test(pw);
-}
-console.log(sicher("geheim"));
-console.log(sicher("geheimnis"));
-console.log(sicher("geheim123"));
-```
-% js sicher("12345678") === true | Nur Ziffern mit 8 Zeichen reichen
-### Wortspiel
-Ein Text, viele Fragen.
-!! Schreibe `auswertung(satz)`: liefert ein Objekt mit `worte` (Anzahl), `laengstes` (Wort) und `palindrome` (Liste aller Wörter ab 3 Buchstaben, die rückwärts gleich sind, klein geschrieben). Gib für `"Anna und Otto essen im Lager Rentner Pizza"` die drei Werte in drei Zeilen aus, die Liste mit Komma verbunden.
-```loesung
-function auswertung(satz) {
-  const w = satz.split(" ");
-  let laengstes = "";
-  const palindrome = [];
-  for (const x of w) {
-    if (x.length > laengstes.length) laengstes = x;
-    const k = x.toLowerCase();
-    if (k.length >= 3 && k === k.split("").reverse().join("")) palindrome.push(k);
-  }
-  return { worte: w.length, laengstes, palindrome };
-}
-const a = auswertung("Anna und Otto essen im Lager Rentner Pizza");
-console.log(a.worte);
-console.log(a.laengstes);
-console.log(a.palindrome.join(","));
-```
-~ Zerlege den Satz in Wörter
-~ Merke dir das längste
-~ Dreh jedes Wort klein geschrieben um und vergleiche
-* `k.split("").reverse().join("")` dreht ein Wort um.
-% js auswertung("a b").palindrome.length === 0 | Kurze Wörter zählen nicht
+<style>
 
-# JavaScript: Listen | art js
-Arrays mit allen wichtigen Methoden.
-## Listen anlegen und ändern
-Eckige Klammern, gezählt ab 0. `push` hängt hinten an, `pop` nimmt hinten weg, `unshift` und `shift` machen das vorne. `length` ist die Anzahl.
-```demo
-const t = ["Mo", "Di"];
-t.push("Mi");
-t.unshift("So");  //» Vorne dazu
-console.log(t.length, t[0], t.at(-1));
-console.log(t.pop(), t.shift());
-console.log(t);
-```
-?? Warum darf man eine `const`-Liste verändern?
-+ const verbietet nur, die Variable neu zu belegen
-- Weil Listen keine Werte sind
-- Darf man nicht
-= Der Inhalt darf sich ändern, die Liste bleibt dieselbe.
-!! `const schlange = ["Mia", "Ben"];` Cem stellt sich hinten an, der Vorderste kommt dran (ausgeben). Gib danach die Länge aus.
-```start
-const schlange = ["Mia", "Ben"];
+</style>
+<div class="himmel"></div>
 ```
 ```loesung
-const schlange = ["Mia", "Ben"];
-schlange.push("Cem");
-console.log(schlange.shift());
-console.log(schlange.length);
+<style>
+  .himmel { height: 200px; background: linear-gradient(#4a90d9, #ffffff); }
+</style>
+<div class="himmel"></div>
 ```
-% code /\.push\(/ | Benutze push
-% code /\.shift\(\)/ | Benutze shift
-## Durchlaufen
-`for (const x of liste)` holt die Einträge. Mit `entries()` bekommst du die Nummer dazu. `forEach` macht dasselbe mit einer Funktion. Vorsicht: `for ... in` liefert die Nummern als Text, nicht die Einträge.
+% stil .himmel background-image /linear-gradient/ | Ein Verlauf
+% js $(".himmel").offsetHeight === 200 | 200px hoch
+## Rahmen und Ecken
+`border: 2px solid black` ist Dicke, Art und Farbe. Arten: `solid`, `dashed`, `dotted`, `double`. Einzeln geht `border-top` usw. `border-radius` rundet, `50%` macht aus einem Quadrat einen Kreis. `outline` liegt außen und verschiebt nichts.
 ```demo
-const t = ["rot", "blau"];
-for (const farbe of t) console.log(farbe);
-for (const [i, farbe] of t.entries()) console.log(i, farbe);
-t.forEach((farbe, i) => console.log(i + 1 + ".", farbe));
+<style>
+  .a { border-left: 8px solid crimson; padding: 10px; } /*» Nur links */
+  .b { width: 70px; height: 70px; border-radius: 50%; background: gold; margin: 10px; } /*» Kreis */
+  .c { border: 3px dotted navy; border-radius: 10px 40px; padding: 10px; } /*» Zwei Ecken anders */
+</style>
+<div class="a">Zitat</div><div class="b"></div><div class="c">Ticket</div>
 ```
-?? Was liefert `for (const x in ["a", "b"])`?
-+ "0" und "1"
-- "a" und "b"
-- Einen Fehler
-= in gibt die Schlüssel, of die Werte.
-!! `const preise = [4, 10, 6];` Gib mit `of` die Summe aus.
+?? Wie wird ein Quadrat zum Kreis?
++ `border-radius: 50%`
+- `shape: circle`
+- `border: round`
+= Bei einem Rechteck wird es eine Ellipse.
+!! Mach `.kopf` 100 mal 100 groß, rund und mit einem 4px dicken Rand (`solid`).
 ```start
-const preise = [4, 10, 6];
+<style>
+  .kopf { background: gold; }
+</style>
+<div class="kopf"></div>
 ```
 ```loesung
-const preise = [4, 10, 6];
-let summe = 0;
-for (const p of preise) summe += p;
-console.log(summe);
+<style>
+  .kopf { background: gold; width: 100px; height: 100px; box-sizing: border-box; border-radius: 50%; border: 4px solid black; }
+</style>
+<div class="kopf"></div>
 ```
-% code /\bof\b/ | Benutze for ... of
-## map
-`liste.map(f)` baut eine **neue** Liste, in der f auf jeden Eintrag angewendet wurde. Gleich lang, andere Werte. Die alte bleibt, wie sie war.
+% js $(".kopf").offsetWidth === $(".kopf").offsetHeight && $(".kopf").offsetWidth >= 100 | Gleich breit und hoch
+% stil .kopf border-top-left-radius /50%/ | Rund
+% stil .kopf border-top-width /^4px/ | 4px Rand
+## Schatten
+`box-shadow: x y weich farbe`. Mehrere trennst du mit Komma, `inset` macht einen Schatten nach innen. Ohne Unschärfe wirkt er wie ein Knopf, mit wenig und viel Unschärfe zusammen wirkt er echt. `text-shadow` ist für Schrift.
 ```demo
-const zahlen = [1, 2, 3];
-const doppelt = zahlen.map(x => x * 2);
-console.log(doppelt, zahlen);
-console.log(["mia", "ben"].map(n => n.toUpperCase()));
+<style>
+  div { padding: 16px; margin: 20px; background: white; }
+  .a { box-shadow: 6px 6px 0 black; } /*» Hart */
+  .b { box-shadow: 0 1px 2px rgb(0 0 0 / 20%), 0 10px 30px rgb(0 0 0 / 15%); } /*» Zwei Schichten */
+  h2 { text-shadow: 2px 2px 0 gold; }
+</style>
+<div class="a">Hart</div><div class="b">Weich</div><h2>Schrift</h2>
 ```
-?? Wie lang ist das Ergebnis von map?
-+ So lang wie die alte Liste
-- Kürzer
-- Kommt darauf an
-= Aus jedem Eintrag wird genau einer.
-!! `const namen = ["Mia", "Ben"];` Baue mit map eine Liste `["Hallo Mia", "Hallo Ben"]` und gib sie mit `, ` verbunden aus.
+?? Was ist der dritte Wert in `0 4px 12px black`?
++ Die Unschärfe
+- Die Farbe
+- Die Breite
+= Davor kommen Verschiebung nach rechts und nach unten.
+!! Gib `.karte` einen harten Schatten: 8px nach rechts, 8px nach unten, ohne Unschärfe, schwarz.
 ```start
-const namen = ["Mia", "Ben"];
+<style>
+  .karte { padding: 20px; width: 200px; background: gold; }
+</style>
+<div class="karte">Karte</div>
 ```
 ```loesung
-const namen = ["Mia", "Ben"];
-console.log(namen.map(n => "Hallo " + n).join(", "));
+<style>
+  .karte { padding: 20px; width: 200px; background: gold; box-shadow: 8px 8px 0 black; }
+</style>
+<div class="karte">Karte</div>
 ```
-% code /\.map\(/ | Benutze map
-## filter
-`liste.filter(regel)` liefert eine neue Liste mit allen Einträgen, für die die Regel wahr ist. Kombiniert mit map entsteht eine Kette, die man wie einen Satz liest.
+% stil .karte box-shadow /rgb\(0, 0, 0\) 8px 8px 0px/ | Harter Schatten
+## Schrift einstellen
+`font-family` mit Ersatz am Ende, `font-weight` 100 bis 900, `font-style: italic`, `text-align`, `text-transform: uppercase`, `letter-spacing`, `line-height` (1.5 ist gut lesbar), `text-decoration`. `font-variant-numeric: tabular-nums` macht Ziffern gleich breit, gut für Punktestände.
 ```demo
-const alter = [12, 7, 15, 9];
-console.log(alter.filter(a => a >= 10));
-console.log(alter.filter(a => a >= 10).map(a => a + 1));  //» Kette
+<style>
+  h1 { font: 900 40px/1 "Arial Black", sans-serif; letter-spacing: -2px; } /*» Dicke, Größe/Zeile, Art */
+  .t { text-transform: uppercase; letter-spacing: 3px; font-size: 13px; }
+  p { line-height: 1.6; text-align: justify; max-width: 260px; }
+</style>
+<h1>GROSS</h1><p class="t">Kleine Überzeile</p><p>Ein längerer Text, der über mehrere Zeilen läuft und gut lesbar sein soll.</p>
 ```
-?? Was liefert filter, wenn nichts passt?
-+ Eine leere Liste
-- undefined
-- null
-= Die Länge ist dann 0.
-!! `const worte = ["Ei", "Banane", "Tee", "Apfel"];` Gib alle mit mehr als 3 Buchstaben mit Komma aus.
-```start
-const worte = ["Ei", "Banane", "Tee", "Apfel"];
-```
-```loesung
-const worte = ["Ei", "Banane", "Tee", "Apfel"];
-console.log(worte.filter(w => w.length > 3).join(","));
-```
-% code /\.filter\(/ | Benutze filter
-## reduce
-`reduce` macht aus einer Liste **einen** Wert. Die Funktion bekommt das bisherige Ergebnis und den nächsten Eintrag. Der Startwert steht am Ende und ist wichtig: Bei einer leeren Liste kommt er heraus.
-```demo
-const t = [5, 8, 2];
-console.log(t.reduce((summe, x) => summe + x, 0));  //» Startwert 0
-console.log(t.reduce((max, x) => Math.max(max, x), -Infinity));
-```
-?? Was liefert `[].reduce((s, x) => s + x, 0)`?
-+ 0
-- undefined
-- Einen Fehler
-= Ohne Startwert wäre es ein Fehler.
-!! `const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];` Gib den Gesamtpreis mit reduce aus.
-```start
-const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];
-```
-```loesung
-const korb = [{ preis: 4, menge: 2 }, { preis: 10, menge: 3 }];
-console.log(korb.reduce((s, x) => s + x.preis * x.menge, 0));
-```
-% code /\.reduce\(/ | Benutze reduce
-## find, some, every
-`find` liefert den **ersten** passenden Eintrag (oder undefined), `findIndex` seine Nummer. `some` fragt „mindestens einer?“, `every` „alle?“. `includes` sucht nach einem genauen Wert.
-```demo
-const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }];
-console.log(s.find(x => x.p > 50).n);
-console.log(s.some(x => x.p > 80), s.every(x => x.p > 80));
-console.log([1, 2, 3].includes(2));
-```
-?? Unterschied zwischen find und filter?
-+ find liefert einen Eintrag, filter eine Liste
-- find ist für Texte
-- Es gibt keinen
-= find hört beim ersten Treffer auf.
-!! `const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];` Schreibe `pin(name)`, die die Pin oder `"unbekannt"` liefert. Gib `pin("ben")` und `pin("zoe")` aus.
-```start
-const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];
-```
-```loesung
-const konten = [{ name: "mia", pin: 11 }, { name: "ben", pin: 22 }];
-function pin(name) {
-  const k = konten.find(x => x.name === name);
-  return k ? k.pin : "unbekannt";
-}
-console.log(pin("ben"));
-console.log(pin("zoe"));
-```
-% code /\.find\(/ | Benutze find
-## sort
-**Falle:** `sort()` ohne Regel sortiert wie Texte, dann kommt 10 vor 9! Für Zahlen gibst du `(a, b) => a - b` an: negativ heißt a zuerst. sort verändert die Liste, `toSorted` liefert eine neue. Für Texte mit Umlauten nimmst du `localeCompare`.
-```demo
-console.log([10, 9, 1].sort());  //» 1, 10, 9
-console.log([10, 9, 1].sort((a, b) => a - b));
-console.log([10, 9, 1].sort((a, b) => b - a));  //» Absteigend
-console.log(["Zoe", "Änne", "Ben"].sort((a, b) => a.localeCompare(b, "de")));
-```
-?? Wie sortierst du Zahlen absteigend?
-+ `sort((a, b) => b - a)`
-- `sort()`
-- `sort("desc")`
-= b minus a dreht die Ordnung um.
-!! `const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];` Gib die Namen nach Punkten absteigend mit ` > ` verbunden aus.
-```start
-const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];
-```
-```loesung
-const s = [{ n: "Mia", p: 40 }, { n: "Ben", p: 90 }, { n: "Cem", p: 65 }];
-s.sort((a, b) => b.p - a.p);
-console.log(s.map(x => x.n).join(" > "));
-```
-% code /sort\(|toSorted\(/ | Benutze sort
-## splice
-`liste.splice(stelle, anzahl, ...neue)` löscht und fügt **mitten** in der Liste ein. Es verändert die Liste und liefert das Gelöschte. Nicht mit `slice` verwechseln, das nur kopiert.
-```demo
-const t = ["a", "b", "c", "d"];
-console.log(t.splice(1, 2));  //» Ab Stelle 1 zwei löschen
-console.log(t);
-t.splice(1, 0, "X");  //» Nichts löschen, X einfügen
-console.log(t);
-```
-?? Was macht `t.splice(0, 1)`?
-+ Es löscht den ersten Eintrag
-- Es löscht alles
-- Es kopiert den ersten
-= Ab Stelle 0 genau einen.
-!! `const aufgaben = ["lesen", "quatsch", "code"];` Finde `"quatsch"` mit indexOf, lösche ihn mit splice und gib die Liste mit Komma aus.
-```start
-const aufgaben = ["lesen", "quatsch", "code"];
-```
-```loesung
-const aufgaben = ["lesen", "quatsch", "code"];
-aufgaben.splice(aufgaben.indexOf("quatsch"), 1);
-console.log(aufgaben.join(","));
-```
-% code /\.splice\(/ | Benutze splice
-## Drei Punkte: Spread und Rest
-`...liste` packt eine Liste aus. So kopierst und verbindest du Listen: `[...a, ...b]`. Links vom `=` sammelt es den Rest: `const [erster, ...rest] = liste`.
-```demo
-const a = [1, 2], b = [3];
-console.log([...a, ...b, 4]);
-console.log(Math.max(...a, ...b));  //» max will einzelne Zahlen
-const [erster, ...rest] = ["Gold", "Silber", "Bronze"];
-console.log(erster, rest);
-```
-?? Wie kopierst du eine Liste?
-+ `[...liste]`
-- `liste`
-- `(liste)`
-= `const b = a` wäre nur ein zweiter Name.
-!! `const alt = [5, 1, 3];` Mach eine Kopie, sortiere **nur** die Kopie aufsteigend, gib erst die Kopie, dann alt mit Komma verbunden aus.
-```start
-const alt = [5, 1, 3];
-```
-```loesung
-const alt = [5, 1, 3];
-const neu = [...alt].sort((a, b) => a - b);
-console.log(neu.join(","));
-console.log(alt.join(","));
-```
-% code /\.\.\.alt|toSorted|slice\(\)/ | Kopiere mit ...
-## Set und Map
-Ein `Set` enthält jeden Wert nur einmal, `[...new Set(liste)]` entfernt Doppelte. Eine `Map` ist ein Wörterbuch, dessen Schlüssel alles sein dürfen: `set`, `get`, `has`, `size`.
-```demo
-console.log([...new Set([3, 1, 3, 2, 1])]);
-const m = new Map([["Mia", 90]]);
-m.set("Ben", 75);
-console.log(m.get("Ben"), m.has("Zoe"), m.size);
-for (const [name, p] of m) console.log(name, p);
-```
-?? Was ist `new Set("anna").size`?
-+ 2
-- 4
+?? Welche Zeilenhöhe liest sich gut im Fließtext?
++ Etwa 1.5
 - 1
-= Nur a und n.
-!! `const stimmen = ["Rot", "Blau", "Rot"];` Zähle mit einer Map und gib jedes Paar als `Rot: 2` aus.
+- 3
+= Für große Überschriften nimmt man etwa 1.1.
+!! `.titel`: Dicke 800, alles groß geschrieben, 2px Buchstabenabstand, mittig.
 ```start
-const stimmen = ["Rot", "Blau", "Rot"];
+<style>
+
+</style>
+<h2 class="titel">Sommerfest</h2>
 ```
 ```loesung
-const stimmen = ["Rot", "Blau", "Rot"];
-const z = new Map();
-for (const s of stimmen) z.set(s, (z.get(s) ?? 0) + 1);
-for (const [k, n] of z) console.log(`${k}: ${n}`);
+<style>
+  .titel { font-weight: 800; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
+</style>
+<h2 class="titel">Sommerfest</h2>
 ```
-% code /new Map\(/ | Benutze eine Map
-### Einkaufsliste
-Listen-Methoden im Zusammenspiel.
-!! Aus `waren` sollen herauskommen: die Namen aller Waren unter 5 Euro, alphabetisch mit Komma; der Gesamtwert (preis mal menge) aller Waren; die teuerste Ware. Drei Zeilen, ohne for-Schleife.
+% stil .titel font-weight /800/ | Dicke 800
+% stil .titel text-transform /uppercase/ | Alles groß
+% stil .titel letter-spacing /^2px/ | 2px Abstand
+% stil .titel text-align /center/ | Mittig
+## Zu lange Texte
+`text-overflow: ellipsis` schneidet mit drei Punkten ab, braucht aber `overflow: hidden` und `white-space: nowrap`. Mehrere Zeilen begrenzt `line-clamp`. `overflow-wrap: anywhere` bricht riesige Wörter um.
+```demo
+<style>
+  .eins { width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: gold; } /*» Alle drei nötig */
+  .zwei { width: 180px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; background: #cde; margin-top: 10px; }
+</style>
+<div class="eins">Ein sehr langer Titel, der nicht passt</div>
+<div class="zwei">Dieser Text ist viel länger als zwei Zeilen und wird darum nach der zweiten abgeschnitten.</div>
+```
+?? Die drei Punkte erscheinen nicht. Was fehlt oft?
++ white-space: nowrap
+- color
+- position
+= Ohne bricht der Text einfach um.
+!! Schneide `.name` bei 120px Breite in einer Zeile mit drei Punkten ab.
 ```start
-const waren = [
-  { name: "Milch", preis: 1.5, menge: 4 },
-  { name: "Käse", preis: 8, menge: 1 },
-  { name: "Brot", preis: 4, menge: 2 },
-  { name: "Apfel", preis: 0.5, menge: 10 },
-];
+<style>
+
+</style>
+<p class="name">Maximilian-Alexander der Große</p>
 ```
 ```loesung
-const waren = [
-  { name: "Milch", preis: 1.5, menge: 4 },
-  { name: "Käse", preis: 8, menge: 1 },
-  { name: "Brot", preis: 4, menge: 2 },
-  { name: "Apfel", preis: 0.5, menge: 10 },
-];
-console.log(waren.filter(w => w.preis < 5).map(w => w.name).sort().join(","));
-console.log(waren.reduce((s, w) => s + w.preis * w.menge, 0));
-console.log([...waren].sort((a, b) => b.preis - a.preis)[0].name);
+<style>
+  .name { width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+<p class="name">Maximilian-Alexander der Große</p>
 ```
-~ Filtern, dann nur die Namen, dann sortieren
-~ Für die Summe `reduce`
-~ Nach Preis absteigend sortieren und den ersten nehmen
-* Hänge die Methoden aneinander.
-% nicht /\bfor\s*\(/ | Ohne for-Schleife
+% stil .name text-overflow /ellipsis/ | Drei Punkte
+% js $(".name").scrollWidth > $(".name").clientWidth && $(".name").offsetHeight < 40 | Eine Zeile, abgeschnitten
+## Bilder einpassen
+Ein Bild soll einen festen Rahmen füllen, ohne sich zu verzerren: `object-fit: cover` schneidet ab, `contain` zeigt alles. `aspect-ratio: 16 / 9` hält ein Seitenverhältnis. `max-width: 100%` verhindert, dass Bilder über den Rand ragen.
+```demo
+<style>
+  img { width: 140px; height: 140px; }
+  .c { object-fit: cover; }   /*» Füllt, schneidet ab */
+  .n { object-fit: contain; background: #ddd; } /*» Alles zu sehen */
+</style>
+<img src="foto/hafen.webp" alt="Hafen, verzerrt">
+<img class="c" src="foto/hafen.webp" alt="Hafen, abgeschnitten">
+<img class="n" src="foto/hafen.webp" alt="Hafen, ganz">
+```
+?? Profilbilder sollen rund und nicht verzerrt sein. Was brauchst du?
++ `object-fit: cover`
+- `object-fit: fill`
+- `zoom`
+= fill ist die Vorgabe und verzerrt.
+!! Mach aus dem Foto ein rundes Profilbild, 120 mal 120, ohne Verzerrung.
+```start
+<style>
+
+</style>
+<img src="foto/leuchtturm.webp" alt="Leuchtturm">
+```
+```loesung
+<style>
+  img { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; }
+</style>
+<img src="foto/leuchtturm.webp" alt="Leuchtturm">
+```
+% js $("img").offsetWidth === 120 && $("img").offsetHeight === 120 | 120 mal 120
+% stil img object-fit /cover/ | Nicht verzerrt
+% stil img border-top-left-radius /50%/ | Rund
+## Filter und Mischen
+`filter` verändert ein Bild: `grayscale(1)`, `blur(4px)`, `brightness(1.2)`, `contrast`, `sepia`, `hue-rotate`. `opacity` macht alles durchsichtig. `backdrop-filter` macht Milchglas hinter einem Element.
+```demo
+<style>
+  img { width: 130px; }
+  .g { filter: grayscale(1); }
+  .s { filter: sepia(.8) contrast(1.2); } /*» Mehrere hintereinander */
+  .b { filter: blur(3px); }
+</style>
+<img class="g" src="foto/berge.webp" alt="grau">
+<img class="s" src="foto/berge.webp" alt="alt">
+<img class="b" src="foto/berge.webp" alt="unscharf">
+```
+?? Unterschied zwischen `opacity: .5` und einer durchsichtigen Hintergrundfarbe?
++ opacity macht auch den Text darin durchsichtig
+- Keiner
+- opacity geht nur bei Bildern
+= Für nur den Hintergrund nimm rgb(... / 50%).
+!! Alle Bilder sind schwarz-weiß, bei Berührung mit der Maus (`:hover`) wieder bunt.
+```start
+<style>
+  img { width: 200px; }
+</style>
+<img src="foto/strand.webp" alt="Strand">
+```
+```loesung
+<style>
+  img { width: 200px; filter: grayscale(1); }
+  img:hover { filter: none; }
+</style>
+<img src="foto/strand.webp" alt="Strand">
+```
+% stil img filter /grayscale\(1\)/ | Schwarz-weiß
+% code /img:hover\s*\{[^}]*filter/ | Bei hover ändert sich der Filter
+
+# CSS: Anordnen
+Nebeneinander, übereinander, für jeden Bildschirm.
+## display
+`block` nimmt die ganze Breite und fängt eine neue Zeile an (div, p, h1). `inline` steht im Text, Breite und Höhe wirken nicht (a, span). `inline-block` steht im Text und darf eine Größe haben. `none` lässt es verschwinden.
+```demo
+<style>
+  span { background: gold; }
+  .ib { display: inline-block; width: 100px; height: 50px; } /*» Jetzt wirkt die Größe */
+  .weg { display: none; }
+</style>
+<p>Text <span style="width: 100px">inline</span> Text</p>
+<p>Text <span class="ib">inline-block</span> Text</p>
+<p class="weg">Mich siehst du nicht</p>
+```
+?? Warum wirkt `width` bei einem Link nicht?
++ Er ist inline
+- Links haben keine Größe
+- Es fehlt eine Farbe
+= Mit display: inline-block oder block klappt es.
+!! Mach die Links zu Knöpfen: `inline-block`, 120px breit, und lass `.geheim` verschwinden.
+```start
+<style>
+  a { background: gold; }
+</style>
+<a href="#">Start</a> <a href="#">Shop</a>
+<p class="geheim">Geheim</p>
+```
+```loesung
+<style>
+  a { background: gold; display: inline-block; width: 120px; }
+  .geheim { display: none; }
+</style>
+<a href="#">Start</a> <a href="#">Shop</a>
+<p class="geheim">Geheim</p>
+```
+% js $("a").offsetWidth === 120 | Die Links sind 120 breit
+% stil .geheim display /none/ | .geheim ist weg
+## Flexbox: verteilen
+`display: flex` stellt die Kinder nebeneinander. `justify-content` verteilt in der Richtung (`center`, `space-between`), `align-items` quer dazu. `gap` ist der Abstand dazwischen. Beides auf `center` und du hast perfekte Mitte.
+```demo
+<style>
+  .leiste { display: flex; justify-content: space-between; align-items: center; background: #cde; padding: 10px; }
+  .mitte { display: flex; justify-content: center; align-items: center; height: 100px; background: gold; margin-top: 10px; } /*» Mitte in beide Richtungen */
+</style>
+<div class="leiste"><b>Logo</b><span>Menü</span></div>
+<div class="mitte">Ich bin genau in der Mitte</div>
+```
+?? Was schiebt Logo nach links und Menü nach rechts?
++ `justify-content: space-between`
+- `align-items: center`
+- `gap: 100%`
+= Der freie Platz kommt dazwischen.
+!! Setze `.punkt` genau in die Mitte von `.feld`, waagrecht und senkrecht.
+```start
+<style>
+  .feld { height: 200px; background: #cde; }
+  .punkt { width: 40px; height: 40px; background: crimson; }
+</style>
+<div class="feld"><div class="punkt"></div></div>
+```
+```loesung
+<style>
+  .feld { height: 200px; background: #cde; display: flex; justify-content: center; align-items: center; }
+  .punkt { width: 40px; height: 40px; background: crimson; }
+</style>
+<div class="feld"><div class="punkt"></div></div>
+```
+% js (() => { const f = $(".feld").getBoundingClientRect(), p = $(".punkt").getBoundingClientRect(); return Math.abs(f.left + f.width / 2 - p.left - 20) < 2 && Math.abs(f.top + 100 - p.top - 20) < 2; })() | Genau in der Mitte
+## Flexbox: wachsen und umbrechen
+`flex: 1` bei einem Kind heißt: Nimm den freien Platz. `flex-wrap: wrap` bricht um, wenn es eng wird. `flex-direction: column` stapelt. `margin-left: auto` schiebt ein einzelnes Kind ganz nach rechts.
+```demo
+<style>
+  .a { display: flex; gap: 8px; }
+  .a input { flex: 1; } /*» Füllt den Rest */
+  .b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .b div { flex: 1 1 120px; background: gold; padding: 12px; } /*» Mindestens 120 */
+</style>
+<div class="a"><input placeholder="Suche"><button>Los</button></div>
+<div class="b"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div></div>
+```
+?? Zwei Kinder haben `flex: 1` und `flex: 2`. Was passiert?
++ Das zweite bekommt doppelt so viel Platz
+- Das zweite ist immer 2px breit
+- Beide gleich
+= Die Zahlen sind Anteile.
+!! In `.zeile` soll `.links` 1 Teil und `.rechts` 3 Teile bekommen, ohne Abstand dazwischen.
+```start
+<style>
+  .links { background: gold; }
+  .rechts { background: #cde; }
+</style>
+<div class="zeile"><div class="links">Menü</div><div class="rechts">Inhalt</div></div>
+```
+```loesung
+<style>
+  .zeile { display: flex; }
+  .links { background: gold; flex: 1; }
+  .rechts { background: #cde; flex: 3; }
+</style>
+<div class="zeile"><div class="links">Menü</div><div class="rechts">Inhalt</div></div>
+```
+% js Math.abs($(".rechts").offsetWidth / $(".links").offsetWidth - 3) < .1 | Rechts ist dreimal so breit
+## Grid: Raster
+`display: grid` baut Spalten und Zeilen. `grid-template-columns: 1fr 1fr 1fr` sind drei gleiche Spalten, `repeat(3, 1fr)` dasselbe kürzer. `fr` ist ein Anteil vom freien Platz. Mit `auto-fit` und `minmax` entscheidet das Raster selbst, wie viele passen.
+```demo
+<style>
+  .g { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; } /*» So viele wie passen */
+  .g div { background: gold; padding: 16px; }
+  .breit { grid-column: span 2; } /*» Über 2 Spalten */
+</style>
+<div class="g"><div class="breit">Breit</div><div>2</div><div>3</div><div>4</div><div>5</div></div>
+```
+?? Was ist `200px 1fr`?
++ Eine feste Spalte und eine, die den Rest nimmt
+- Zwei gleiche Spalten
+- Eine Spalte
+= Typisch für Menü links und Inhalt rechts.
+!! Mach aus `.galerie` ein Raster mit 3 gleichen Spalten und 12px Abstand. Das erste Kind geht über 3 Spalten.
+```start
+<style>
+  .galerie div { background: gold; padding: 20px; }
+</style>
+<div class="galerie"><div>1</div><div>2</div><div>3</div><div>4</div></div>
+```
+```loesung
+<style>
+  .galerie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .galerie div { background: gold; padding: 20px; }
+  .galerie div:first-child { grid-column: span 3; }
+</style>
+<div class="galerie"><div>1</div><div>2</div><div>3</div><div>4</div></div>
+```
+% js getComputedStyle($(".galerie")).gridTemplateColumns.split(" ").length === 3 | Drei Spalten
+% js (() => { const d = $$(".galerie div"); return Math.abs(d[0].offsetWidth - $(".galerie").clientWidth) < 2 && d[1].offsetTop === d[3].offsetTop && d[1].offsetTop > d[0].offsetTop; })() | Das erste geht über die ganze Breite
+## Grid: Flächen benennen
+Mit `grid-template-areas` **malst** du das Layout mit Namen, wie auf Papier. Jedes Kind bekommt mit `grid-area` seinen Namen. Für das Handy malst du in einer Media Query einfach ein anderes Bild.
+```demo
+<style>
+  .seite { display: grid; gap: 8px; grid-template-columns: 90px 1fr;
+    grid-template-areas: "kopf kopf" "menu text" "fuss fuss"; } /*» Drei Zeilen */
+  .seite > * { background: gold; padding: 14px; }
+  header { grid-area: kopf; } nav { grid-area: menu; } main { grid-area: text; } footer { grid-area: fuss; }
+</style>
+<div class="seite"><header>Kopf</header><nav>Menü</nav><main>Text</main><footer>Fuß</footer></div>
+```
+?? Was bedeutet `"kopf kopf"`?
++ Der Kopf geht über beide Spalten
+- Zwei Köpfe
+- Der Kopf ist doppelt so hoch
+= Derselbe Name in zwei Feldern verbindet sie.
+!! Baue mit areas: oben `kopf` über beide Spalten, darunter links `text` und rechts `info` (100px breit).
+```start
+<style>
+  header, main, aside { background: gold; padding: 12px; }
+
+</style>
+<div class="seite"><header>Kopf</header><main>Text</main><aside>Info</aside></div>
+```
+```loesung
+<style>
+  header, main, aside { background: gold; padding: 12px; }
+  .seite { display: grid; gap: 8px; grid-template-columns: 1fr 100px; grid-template-areas: "kopf kopf" "text info"; }
+  header { grid-area: kopf; }
+  main { grid-area: text; }
+  aside { grid-area: info; }
+</style>
+<div class="seite"><header>Kopf</header><main>Text</main><aside>Info</aside></div>
+```
+% code /grid-template-areas/ | Benutze grid-template-areas
+% js (() => { const [h, m, a] = ["header", "main", "aside"].map(q => $(q).getBoundingClientRect()); return Math.abs(h.right - a.right) < 2 && a.left > m.right && Math.abs(m.top - a.top) < 2 && m.top >= h.bottom; })() | Die Flächen liegen richtig
+## position
+`relative` verschiebt ein wenig und ist der Bezugspunkt. `absolute` schwebt frei, ausgerichtet am nächsten Eltern-Element mit position. `fixed` klebt am Bildschirm, `sticky` klebt erst, wenn man daran vorbeiscrollt. `z-index` sagt, was oben liegt.
+```demo
+<style>
+  .bild { position: relative; width: 200px; height: 110px; background: gold; } /*» Bezugspunkt */
+  .rabatt { position: absolute; top: 8px; right: 8px; background: crimson; color: white; padding: 4px 8px; } /*» Oben rechts */
+</style>
+<div class="bild">Fahrrad<span class="rabatt">-20%</span></div>
+```
+?? `absolute` landet ganz oben auf der Seite statt in der Karte. Warum?
++ Die Karte hat kein `position: relative`
+- top fehlt
+- z-index fehlt
+= Dann ist die ganze Seite der Bezugspunkt.
+!! Setze `.zahl` unten rechts in die Ecke von `.symbol` (0px Abstand).
+```start
+<style>
+  .symbol { width: 100px; height: 100px; background: gold; }
+  .zahl { background: crimson; color: white; }
+</style>
+<div class="symbol">Post<span class="zahl">3</span></div>
+```
+```loesung
+<style>
+  .symbol { width: 100px; height: 100px; background: gold; position: relative; }
+  .zahl { background: crimson; color: white; position: absolute; right: 0; bottom: 0; }
+</style>
+<div class="symbol">Post<span class="zahl">3</span></div>
+```
+% js (() => { const s = $(".symbol").getBoundingClientRect(), z = $(".zahl").getBoundingClientRect(); return Math.abs(s.right - z.right) < 1 && Math.abs(s.bottom - z.bottom) < 1; })() | Unten rechts in der Ecke
+## Klebende Kopfzeile
+`position: sticky` mit `top: 0` bleibt beim Scrollen oben kleben, solange der Elternkasten zu sehen ist. Ohne `top` klebt nichts. Gib ihr einen Hintergrund, sonst scheint der Text durch.
+```demo
+<style>
+  header { position: sticky; top: 0; background: gold; padding: 12px; } /*» top ist Pflicht */
+  p { height: 200px; }
+</style>
+<header>Ich bleibe oben</header>
+<p>Scroll</p><p>weiter</p><p>runter</p>
+```
+?? Unterschied zwischen fixed und sticky?
++ sticky nimmt erst seinen normalen Platz ein und klebt dann
+- Keiner
+- sticky geht nur am Handy
+= fixed schwebt von Anfang an über allem.
+!! Lass die Überschrift beim Scrollen oben kleben, mit Hintergrund.
+```start
+<style>
+  p { height: 900px; }
+</style>
+<h2>Buchstabe A</h2>
+<p>Viele Einträge</p>
+```
+```loesung
+<style>
+  p { height: 900px; }
+  h2 { position: sticky; top: 0; margin: 0; background: gold; }
+</style>
+<h2>Buchstabe A</h2>
+<p>Viele Einträge</p>
+```
+% js (async () => { scrollTo({ top: 300, behavior: "instant" }); await warte(80); const o = $("h2").getBoundingClientRect().top; scrollTo({ top: 0, behavior: "instant" }); return Math.abs(o) < 2; })() | Klebt beim Scrollen oben
+## Überlauf
+Passt der Inhalt nicht in den Kasten, sagt `overflow`, was passiert: `visible` ragt heraus, `hidden` schneidet ab, `auto` zeigt Rollbalken, wenn nötig. Mit `overflow-x: auto` baust du eine Reihe zum Wischen, `scroll-snap` lässt sie einrasten.
+```demo
+<style>
+  .reihe { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; } /*» Wischen */
+  .reihe div { flex: 0 0 70%; height: 90px; background: gold; scroll-snap-align: start; } /*» Schrumpft nicht */
+</style>
+<div class="reihe"><div>1</div><div>2</div><div>3</div></div>
+```
+?? Was macht `overflow: hidden`?
++ Was übersteht, ist unsichtbar
+- Der Kasten verschwindet
+- Der Kasten wird größer
+= Damit rundet man auch Bilder in Karten mit ab.
+!! `.liste` ist 120px hoch und soll innen rollen.
+```start
+<style>
+  .liste { background: gold; }
+</style>
+<div class="liste"><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p></div>
+```
+```loesung
+<style>
+  .liste { background: gold; height: 120px; overflow-y: auto; }
+</style>
+<div class="liste"><p>1</p><p>2</p><p>3</p><p>4</p><p>5</p><p>6</p></div>
+```
+% js $(".liste").offsetHeight === 120 | 120px hoch
+% stil .liste overflow-y /auto|scroll/ | Man kann darin rollen
+## Media Queries
+`@media (max-width: 600px) { }` gilt nur auf schmalen Bildschirmen. Klüger ist es andersherum: erst fürs Handy bauen, dann mit `(min-width: 700px)` für große erweitern. `(prefers-color-scheme: dark)` erkennt das dunkle Design.
+```demo
+<style>
+  .g { display: grid; gap: 8px; }
+  .g div { background: gold; padding: 16px; }
+  @media (min-width: 500px) { .g { grid-template-columns: 1fr 1fr 1fr; } } /*» Ab 500px drei Spalten */
+</style>
+<div class="g"><div>1</div><div>2</div><div>3</div></div>
+```
+?? Wann gilt `@media (min-width: 700px)`?
++ Ab 700px Breite und mehr
+- Bis 700px
+- Nur bei genau 700px
+= min heißt mindestens.
+!! Normal ist `.menu` unsichtbar (`display: none`), ab 300px Breite zeigt es sich als `flex`.
+```start
+<style>
+
+</style>
+<nav class="menu"><a href="#">A</a><a href="#">B</a></nav>
+```
+```loesung
+<style>
+  .menu { display: none; }
+  @media (min-width: 300px) { .menu { display: flex; } }
+</style>
+<nav class="menu"><a href="#">A</a><a href="#">B</a></nav>
+```
+% code /@media\s*\(\s*min-width:\s*300px\s*\)/ | Media Query ab 300px
+% code /\.menu\s*\{\s*display:\s*none/ | Normal ist es weg
+% stil .menu display /flex/ | Ab 300px zu sehen
+## Variablen und clamp
+`--farbe: #e4572e` legt eine Variable an, `var(--farbe)` benutzt sie. In `:root` gilt sie überall. Ändert man sie an einer Stelle, ändert sich alles. `clamp(20px, 5vw, 60px)` wächst mit dem Bildschirm, aber nie unter oder über die Grenzen. `calc()` rechnet.
+```demo
+<style>
+  :root { --haupt: #14213d; --luft: 16px; }
+  .rot { --haupt: crimson; } /*» Hier drin gilt eine andere */
+  .karte { background: var(--haupt); color: white; padding: var(--luft); margin-bottom: calc(var(--luft) / 2); }
+  h1 { font-size: clamp(24px, 8vw, 60px); }
+</style>
+<h1>Mitwachsend</h1>
+<div class="karte">Blau</div><div class="rot"><div class="karte">Rot</div></div>
+```
+?? Was ist `clamp(20px, 5vw, 40px)` auf einem 1000px breiten Bildschirm?
++ 40px
+- 50px
+- 20px
+= 5vw wären 50, aber höchstens 40.
+!! Lege in `:root` `--akzent: rgb(200, 50, 0)` an und benutze sie für die Farbe der h1 und den Hintergrund des Knopfes.
+```start
+<style>
+
+</style>
+<h1>Titel</h1>
+<button>Los</button>
+```
+```loesung
+<style>
+  :root { --akzent: rgb(200, 50, 0); }
+  h1 { color: var(--akzent); }
+  button { background: var(--akzent); }
+</style>
+<h1>Titel</h1>
+<button>Los</button>
+```
+% js (async () => { document.documentElement.style.setProperty("--akzent", "rgb(1, 2, 3)"); await warte(400); const ok = getComputedStyle($("h1")).color === "rgb(1, 2, 3)" && getComputedStyle($("button")).backgroundColor === "rgb(1, 2, 3)"; document.documentElement.style.removeProperty("--akzent"); return ok; })() | Beide hängen an der Variable
+% js getComputedStyle(document.documentElement).getPropertyValue("--akzent").includes("200") | Die Variable hat die richtige Farbe
+### Profilkarte
+Eine Karte, bei der alles sitzt.
+!! Baue `.karte`: 280px breit (border-box), 24px padding, runde Ecken, Schatten, in der Mitte der Seite (margin auto). Darin ein rundes Foto 96 mal 96 ohne Verzerrung, ein Name, und eine Zeile `.zahlen` mit drei Kästen nebeneinander, gleich breit.
+```start
+<style>
+
+</style>
+<div class="karte">
+  <img src="foto/lager.webp" alt="Zelt am Abend">
+  <h2>Mia Berg</h2>
+  <div class="zahlen"><div>12<br>Bilder</div><div>340<br>Fans</div><div>8<br>Reisen</div></div>
+</div>
+```
+```loesung
+<style>
+  body { font-family: system-ui, sans-serif; background: #e9e4d8; }
+  .karte { box-sizing: border-box; width: 280px; padding: 24px; margin: 30px auto; border-radius: 18px; background: white; text-align: center; box-shadow: 0 12px 30px rgb(60 40 0 / 20%); }
+  .karte img { width: 96px; height: 96px; object-fit: cover; border-radius: 50%; }
+  .karte h2 { margin: 12px 0; }
+  .zahlen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 14px; }
+  .zahlen div { background: #f3efe6; border-radius: 8px; padding: 8px 0; }
+</style>
+<div class="karte">
+  <img src="foto/lager.webp" alt="Zelt am Abend">
+  <h2>Mia Berg</h2>
+  <div class="zahlen"><div>12<br>Bilder</div><div>340<br>Fans</div><div>8<br>Reisen</div></div>
+</div>
+```
+~ Erst die Karte: Breite, Luft, Ecken, Schatten, Mitte
+~ Dann das Foto rund machen
+~ Dann die drei Kästen mit flex oder grid
+* `object-fit: cover` verhindert die Verzerrung.
+% js $(".karte").offsetWidth === 280 | 280 breit
+% js Math.abs($(".karte").getBoundingClientRect().left - (document.documentElement.clientWidth - 280) / 2) < 3 | In der Mitte
+% stil .karte box-shadow /px/ | Mit Schatten
+% js $("img").offsetWidth === 96 && getComputedStyle($("img")).objectFit === "cover" && getComputedStyle($("img")).borderTopLeftRadius === "50%" | Rundes Foto
+% js (() => { const d = $$(".zahlen div"); return d[0].offsetTop === d[2].offsetTop && Math.abs(d[0].offsetWidth - d[2].offsetWidth) < 2; })() | Drei gleiche Kästen nebeneinander
+
+# CSS: Bewegung
+Weiche Übergänge und Animationen.
+## transition
+`transition: background .3s` macht Änderungen weich. Sie gehört an den **normalen** Zustand, nicht an `:hover`. Mehrere trennst du mit Komma. `ease-out` startet schnell und wird langsam, das wirkt am natürlichsten.
+```demo
+<style>
+  button { background: gold; border: 0; padding: 14px 24px; transition: background .3s ease-out, transform .2s; } /*» Hier, nicht bei hover */
+  button:hover { background: crimson; color: white; transform: translateY(-4px); }
+</style>
+<button>Fahr drüber</button>
+```
+?? Wo steht `transition`?
++ Bei der normalen Regel
+- Nur bei :hover
+- Im HTML
+= Sonst ist nur der Hinweg weich, der Rückweg springt.
+!! `.knopf` soll beim Drüberfahren in 0.3 Sekunden (`transform`) auf 1.1 wachsen.
+```start
+<style>
+  .knopf { padding: 12px; }
+</style>
+<button class="knopf">Wachsen</button>
+```
+```loesung
+<style>
+  .knopf { padding: 12px; transition: transform .3s; }
+  .knopf:hover { transform: scale(1.1); }
+</style>
+<button class="knopf">Wachsen</button>
+```
+% stil .knopf transition-duration /0\.3s/ | 0.3 Sekunden
+% code /\.knopf:hover\s*\{[^}]*scale\(\s*1\.1\s*\)/ | Bei hover auf 1.1
+## transform
+`translate(x, y)` verschiebt, `rotate(10deg)` dreht, `scale(1.2)` vergrößert, `skew` verzerrt. Mehrere stehen hintereinander und wirken von **rechts nach links**. Der Platz im Layout bleibt gleich, darum ist es auch schnell. `transform-origin` ist der Drehpunkt.
+```demo
+<style>
+  div { width: 80px; height: 80px; background: gold; display: inline-block; margin: 20px; }
+  .a { transform: rotate(15deg); }
+  .b { transform: translate(10px, 20px) scale(1.2); }
+  .c { transform: rotate(20deg); transform-origin: top left; } /*» Dreht um die Ecke */
+</style>
+<div class="a"></div><div class="b"></div><div class="c"></div>
+```
+?? Verschiebt `transform` auch die Nachbarn?
++ Nein, ihr Platz bleibt gleich
+- Ja
+- Nur bei scale
+= Darum ruckelt es nicht.
+!! Dreh `.karte` um -5 Grad und verschiebe `.pfeil` 20px nach rechts.
+```start
+<style>
+  .karte { width: 100px; padding: 20px; background: gold; }
+</style>
+<div class="karte">Schief</div>
+<div class="pfeil">→</div>
+```
+```loesung
+<style>
+  .karte { width: 100px; padding: 20px; background: gold; transform: rotate(-5deg); }
+  .pfeil { transform: translateX(20px); }
+</style>
+<div class="karte">Schief</div>
+<div class="pfeil">→</div>
+```
+% js Math.abs(Math.atan2(new DOMMatrix(getComputedStyle($(".karte")).transform).b, new DOMMatrix(getComputedStyle($(".karte")).transform).a) * 180 / Math.PI + 5) < .1 | Um -5 Grad gedreht
+% js Math.round(new DOMMatrix(getComputedStyle($(".pfeil")).transform).e) === 20 | 20px nach rechts
+## keyframes
+Mit `@keyframes name { from {} to {} }` oder Prozenten beschreibst du einen Ablauf, `animation: name 2s infinite` spielt ihn. `alternate` läuft vor und zurück, `forwards` bleibt am Ende stehen.
+```demo
+<style>
+  @keyframes huepf {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-40px); }  /*» In der Mitte oben */
+  }
+  .ball { width: 50px; height: 50px; border-radius: 50%; background: crimson; margin-top: 60px; animation: huepf 1s ease-in-out infinite; }
+</style>
+<div class="ball"></div>
+```
+?? Was bewirkt `infinite`?
++ Die Animation läuft endlos
+- Sie läuft unendlich langsam
+- Sie bleibt am Ende stehen
+= Ohne Angabe läuft sie einmal.
+!! Lass `.rad` mit einer eigenen Animation in 2 Sekunden endlos um 360 Grad drehen, gleichmäßig (`linear`).
+```start
+<style>
+  .rad { width: 80px; height: 80px; border: 10px dashed navy; border-radius: 50%; }
+</style>
+<div class="rad"></div>
+```
+```loesung
+<style>
+  @keyframes dreh { to { transform: rotate(360deg); } }
+  .rad { width: 80px; height: 80px; border: 10px dashed navy; border-radius: 50%; animation: dreh 2s linear infinite; }
+</style>
+<div class="rad"></div>
+```
+% stil .rad animation-duration /^2s/ | 2 Sekunden
+% stil .rad animation-iteration-count /infinite/ | Endlos
+% stil .rad animation-timing-function /linear/ | Gleichmäßig
+% code /@keyframes/ | Eigene Animation
+## Nacheinander
+Mit `animation-delay` startet etwas später. Gibst du jedem Kind eine eigene Nummer als Variable (`--i`), kommen alle schön nacheinander. `both` sorgt dafür, dass sie vorher schon unsichtbar sind.
+```demo
+<style>
+  @keyframes rein { from { opacity: 0; transform: translateY(20px); } }
+  li { animation: rein .5s both; animation-delay: calc(var(--i) * .15s); } /*» Jeder etwas später */
+</style>
+<ul><li style="--i:0">Eins</li><li style="--i:1">Zwei</li><li style="--i:2">Drei</li><li style="--i:3">Vier</li></ul>
+```
+?? Was ist die Verzögerung bei `--i: 3` und `.15s` pro Schritt?
++ 0.45 Sekunden
+- 3 Sekunden
+- 0.15 Sekunden
+= 3 mal 0.15.
+!! Drei `.punkt` blinken nacheinander: Der zweite startet nach `.2s`, der dritte nach `.4s`.
+```start
+<style>
+  @keyframes blink { 50% { opacity: .1; } }
+  .punkt { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: navy; animation: blink 1s infinite; }
+</style>
+<span class="punkt"></span> <span class="punkt"></span> <span class="punkt"></span>
+```
+```loesung
+<style>
+  @keyframes blink { 50% { opacity: .1; } }
+  .punkt { display: inline-block; width: 20px; height: 20px; border-radius: 50%; background: navy; animation: blink 1s infinite; }
+  .punkt:nth-child(2) { animation-delay: .2s; }
+  .punkt:nth-child(3) { animation-delay: .4s; }
+</style>
+<span class="punkt"></span> <span class="punkt"></span> <span class="punkt"></span>
+```
+% js $$(".punkt").map(p => getComputedStyle(p).animationDelay).join() === "0s,0.2s,0.4s" | Einer nach dem anderen
+## Rücksicht nehmen
+Manchen wird von Bewegung schlecht. Sie stellen das am Gerät ein, und du achtest mit `@media (prefers-reduced-motion: reduce)` darauf. Bewege außerdem am besten nur `transform` und `opacity`, die laufen flüssig. `width`, `top` und Schatten ruckeln.
+```demo
+<style>
+  @keyframes wackel { 50% { transform: rotate(8deg); } }
+  .a { width: 80px; height: 80px; background: gold; animation: wackel .6s infinite; }
+  @media (prefers-reduced-motion: reduce) { .a { animation: none; } } /*» Rücksicht */
+</style>
+<div class="a"></div>
+```
+?? Welche Eigenschaft bewegt sich am flüssigsten?
++ transform
+- left
+- width
+= Der Browser muss dafür das Layout nicht neu berechnen.
+!! Schalte in der Media Query für alle Elemente (`*`) Animationen und Übergänge aus.
+```start
+<style>
+  .a { width: 80px; height: 80px; background: gold; transition: transform 1s; }
+</style>
+<div class="a"></div>
+```
+```loesung
+<style>
+  .a { width: 80px; height: 80px; background: gold; transition: transform 1s; }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+<div class="a"></div>
+```
+% code /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)\s*\{\s*\*[^{]*\{[^}]*animation/ | Animationen aus
+% code /@media\s*\(\s*prefers-reduced-motion:\s*reduce\s*\)\s*\{\s*\*[^{]*\{[^}]*transition/ | Übergänge aus
