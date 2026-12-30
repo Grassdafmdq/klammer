@@ -7,7 +7,7 @@ const el = (t, c, p, s) => { const e = document.createElement(t); if (c) e.class
 const einst = () => { try { return JSON.parse(localStorage.getItem('klammer.grafik')) || {}; } catch { return {}; } };
 export class SpielBild {
   constructor(b) { this.b = b; const e = einst(); this.sz = new Szene(b.box3, { stufe: b.stufe ?? e.stufe ?? 'auto', still: b.still }); this.namen = new Map(); this.blasen = new Map(); this.adr = new Map(); this.neu(); b.onSzene?.(this.sz); }
-  neu() { this.sz.leer(); this.sz.matte(this.b.mats); Ton.stille(); this.namen.clear(); this.blasen.clear(); this.flaeche = false; for (const [f, v] of this.b.vorlagen || []) this.sz.vorl.set(f, v); this.b.hud.classList.remove('ue'); }
+  neu() { this.sz.leer(); this.sz.matte(this.b.mats); this.sz.bildkn(this.b.effekte); Ton.stille(); this.namen.clear(); this.blasen.clear(); this.flaeche = false; for (const [f, v] of this.b.vorlagen || []) this.sz.vorl.set(f, v); this.b.hud.classList.remove('ue'); }
   aus() { Ton.stille(); } weg() { this.aus(); this.sz.weg(); }
   bildadresse(n) { let a = this.adr.get(n); if (!a) { a = bildtextur(n, () => this.adr.delete(n)).image.toDataURL(); this.adr.set(n, a); } return a; }
   bild(ops, stumm) {

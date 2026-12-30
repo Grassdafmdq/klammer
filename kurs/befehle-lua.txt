@@ -566,6 +566,19 @@ t.Size, t.Text, t.TextScaled = UDim2.fromScale(1, 1), "Eingang", true
 # Licht, Effekte, Ton
 ## Lighting.ClockTime | Uhrzeit von 0 bis 24
 game:GetService("Lighting").ClockTime = 6.5
+## Lighting.DeinEffekt.Enabled | Schaltet einen Effekt aus den Bild-Knoten an oder aus. Diese Klasse (KnotenEffect) gibt es nur hier, nicht im echten Roblox
+local effekt = game:GetService("Lighting"):FindFirstChildOfClass("KnotenEffect")
+if effekt then effekt.Enabled = not effekt.Enabled end
+## effekt.Intensity | Stärke eines Bild-Effekts von 0 bis 1. Mit TweenService blendest du ihn weich ein
+local effekt = game:GetService("Lighting"):FindFirstChildOfClass("KnotenEffect")
+if effekt then game:GetService("TweenService"):Create(effekt, TweenInfo.new(0.5), { Intensity = 0.3 }):Play() end
+## effekt:SetAttribute(name, wert) | Schickt einen Wert an den Knoten Attribute im Bild-Effekt
+local effekt = game:GetService("Lighting"):FindFirstChildOfClass("KnotenEffect")
+if effekt then effekt:SetAttribute("Schaden", 0.7) end
+## BlurEffect, BloomEffect, ColorCorrectionEffect | Fertige Bild-Effekte, die es auch im echten Roblox gibt
+local blur = Instance.new("BlurEffect")
+blur.Size = 12
+blur.Parent = game:GetService("Lighting")
 ## PointLight | Licht in alle Richtungen. SpotLight leuchtet als Kegel
 local licht = Instance.new("PointLight")
 licht.Range, licht.Brightness = 30, 3

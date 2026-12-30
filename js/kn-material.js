@@ -188,4 +188,4 @@ export const lesbar = M => { const u = uebersetze(M); let z = u.koerper.replace(
 export const neuesMaterial = (name, id, hoch = 'z') => ({ id, name, hoch, k: [{ i: 1, a: 'Principled', x: 0, y: 0, w: {}, o: {} }, { i: 2, a: 'Output', x: 290, y: 0, w: {}, o: {} }], d: [[1, 'BSDF', 2, 'Surface']], kom: [], o: {} });
 /** kaputte Drähte und unbekannte Knoten entfernen (nach dem Laden) */
 export function heile(M) { M.k = (M.k || []).filter(k => D[k.a]); M.d ??= []; M.kom ??= []; M.o ??= {}; for (const k of M.k) { k.w ??= {}; k.o ??= {}; const n = D[k.a].neu?.o; if (n) for (const q in n) k.o[q] ??= structuredClone(n[q]); } const da = new Map(M.k.map(k => [k.i, k])), voll = new Set(); M.d = M.d.filter(([a, x, b, y]) => { const p = da.get(a), q = da.get(b), z = b + ':' + y; if (!p || !q || voll.has(z)) return false; if (!pins(p).aus.some(s => s.n === x) || !pins(q).ein.some(s => s.n === y)) return false; voll.add(z); return true; }); if (!M.k.some(k => k.a === 'Output')) { const i = Math.max(0, ...M.k.map(k => k.i)) + 1; M.k.push({ i, a: 'Output', x: 300, y: 0, w: {}, o: {} }); } return M; }
-export { op };
+export { op, LIB2, kurvenlut };

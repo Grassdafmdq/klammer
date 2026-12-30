@@ -568,6 +568,43 @@ public:
 
     UPROPERTY(VisibleAnywhere) UPointLightComponent* Licht;
 };
+## Volume->AddOrUpdateBlendable(Material, Gewicht) | Schaltet einen Effekt aus dem Post Process an (1) oder aus (0). Deine Effekte heißen PP_ und dann der Name
+UMaterialInterface* Effekt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PostProcess/PP_Comic"));
+for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It)
+    It->AddOrUpdateBlendable(Effekt, 1.f);
+## Camera->PostProcessSettings | Bildwerte der Kamera: Vignette, Farben, Unschärfe, Bloom
+if (UCameraComponent* Kamera = GetWorld()->GetFirstPlayerController()->GetPawn()->FindComponentByClass<UCameraComponent>())
+{
+    Kamera->PostProcessBlendWeight = 1.f;
+    Kamera->PostProcessSettings.bOverride_VignetteIntensity = true;
+    Kamera->PostProcessSettings.VignetteIntensity = 1.2f;
+}
+## UMaterialInstanceDynamic::Create(Material, this) | Eigene Kopie eines Effekts, deren Werte du im Spiel ändern kannst
+UMaterialInterface* Effekt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/PostProcess/PP_Getroffen"));
+UMaterialInstanceDynamic* Dyn = UMaterialInstanceDynamic::Create(Effekt, this);
+Dyn->SetScalarParameterValue(TEXT("Schaden"), 0.5f);
+for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It)
+    It->AddOrUpdateBlendable(Dyn, 1.f);
+##K UPostProcessComponent | Bildeinstellungen als Bauteil. Mit bUnbound = false gelten sie nur in der Nähe
+UCLASS()
+class ANebelgeist : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ANebelgeist()
+    {
+        RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Mitte"));
+        Bild = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Bild"));
+        Bild->SetupAttachment(RootComponent);
+        Bild->bUnbound = false;
+        Bild->BlendRadius = 600.f;
+        Bild->Settings.bOverride_ColorSaturation = true;
+        Bild->Settings.ColorSaturation = FVector(0.2f);
+    }
+
+    UPROPERTY(VisibleAnywhere) UPostProcessComponent* Bild;
+};
 ## UGameplayStatics::PlaySoundAtLocation(Welt, Ton, Ort) | Spielt einen Ton an einer Stelle
 UGameplayStatics::PlaySoundAtLocation(GetWorld(), LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Coin")), GetActorLocation());
 ## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle: NS_Fire, NS_Smoke, NS_Sparkles, NS_Explosion
