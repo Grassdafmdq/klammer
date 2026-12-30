@@ -34,7 +34,7 @@ export class Himmel {
   }
   /** Umgebungslicht neu berechnen, wenn sich der Himmel sichtbar geändert hat */
   umgebung(t, sofort) {
-    this.u.zeit.value = t; const u = this.u, k = [u.sonne.value.x, u.sonne.value.y, u.sonne.value.z, u.dicht.value, u.decke.value, u.wdicht.value].map(v => v.toFixed(2)).join() + u.duft.value.getHexString() + u.wfarbe.value.getHexString(); if (k === this.key || (!sofort && t - this.wann < .35)) return false; this.key = k; this.wann = t; const alt = this.rt, a = this.r.toneMapping; this.r.toneMapping = T.NoToneMapping; this.rt = this.pm.fromScene(this.es, .015, .1, 100, { size: 128 }); this.r.toneMapping = a; this.s.environment = this.rt.texture; alt?.dispose(); return true;
+    this.u.zeit.value = t; const u = this.u, k = [u.sonne.value.x, u.sonne.value.y, u.sonne.value.z, u.dicht.value, u.decke.value, u.wdicht.value].map(v => v.toFixed(2)).join() + u.duft.value.getHexString() + u.wfarbe.value.getHexString(); if (k === this.key || (!sofort && t - this.wann < .35)) return false; this.key = k; this.wann = t; const alt = this.rt, a = this.r.toneMapping; this.r.toneMapping = T.NoToneMapping; this.rt = this.pm.fromScene(this.es, .015, .1, 100, { size: this.fein || 128 }); this.r.toneMapping = a; this.s.environment = this.rt.texture; alt?.dispose(); return true;
   }
   weg() { this.rt?.dispose(); this.pm.dispose(); this.m.material.dispose(); this.s.remove(this.m); }
 }
