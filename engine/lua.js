@@ -7,21 +7,22 @@ boot.then(() => postMessage({ t: 'bereit' }), e => postMessage({ t: 'kaputt', s:
 const store = {};
 onmessage = async ev => {
   const o = ev.data; await boot; if (o.t === 'store') { Object.assign(store, o.store); return; }
-  const k = new Bruecke(o); let err = null, line = null, asserts = [], L, ende = false; const snd = [];
-  const clean = m => { m = String(m).replace(/^.*?Error: /, ''); const q = /Skript:(\d+):\s?/.exec(m); if (q) line = +q[1]; return m.replace(/^.*?Skript:\d+:\s?/, ''); };
+  const k = new Bruecke(o); let err = null, line = null, wo = null, asserts = [], L, ende = false; const snd = [];
+  const clean = m => { m = String(m).replace(/^.*?Error: /, ''); const q = /Skript(?:#\d+)?:(\d+):\s?/.exec(m); const w = /Skript#(\d+):/.exec(m); if (w) wo ??= +w[1]; if (q) line = +q[1]; return m.replace(/^.*?Skript(?:#\d+)?:\d+:\s?/, ''); };
   const welt = o.welt || { welt: /\b(workspace|Instance|game)\b/i.test(o.src), boden: true, figur: true };
   try {
     L = await Mod.LuauState.createAsync({});
     const pre = L.loadstring(prelude, 'Roblox', true);
-    const [haupt, ENV] = await pre((s) => { if (ende) return 0; const f = snd.length ? s + '\n' + snd.splice(0).join('\n') : s; const r = k.frame([['rbx', f]]); if (!r) ende = true; return r; },
+    const [haupt, ENV, dazu] = await pre((s) => { if (ende) return 0; const f = snd.length ? s + '\n' + snd.splice(0).join('\n') : s; const r = k.frame([['rbx', f]]); if (!r) ende = true; return r; },
       () => { const m = k.mouse(), l = k.dLook; const held = []; for (let i = 32; i < 343; i++) if (k.held(i)) held.push(i); return [m[0], m[1], k.mdown(0) || k.mdown(1) ? 1 : 0, l[0], l[1], k.dWheel, k.clicked[0], held.join(','), [...k.edge].join(','), [...k.up].join(',')].join('|'); },
       () => k.ms(), (s, a) => { k.write(a ? '\x02' + (a === 1 ? '\x04' : '') + s + '\x03' : s); }, s => { snd.push(s); }, !!o.test, () => k.events().map(e => e.join('\t')).join('\n'), (n, s) => { store[n] = s; if (!o.test) postMessage({ t: 'store', n, s }); }, n => (o.test ? '{}' : store[n] || '{}'), ms => k.sleep(ms));
     let f; const T = o.asserts?.length ? '\n__T = {' + o.asserts.map(a => `function() return ${a} end`).join(', ') + '}' : ''; try { try { f = L.loadstring(o.src + T, '=Skript', true); } catch (x) { if (!T) throw x; f = L.loadstring(o.src, '=Skript', true); } } catch (x) { err = clean(x.message); err = 'SyntaxError: ' + err; }
+    for (const [i, t] of (o.skripte || []).entries()) { if (err) break; let g; try { g = L.loadstring(t.code, '=Skript#' + i, true); } catch (x) { err = 'SyntaxError: ' + clean(x.message); wo ??= i; f = null; break; } await dazu(g, t.art, t.name, t.wo || ''); }
     if (f) {
       const r = await haupt(f, { ...welt, mehr: !o.test && !!welt.welt }, null, o.test ? 30 : 1e9); if (r && r[0]) { err = clean(r[0]); }
       if (!err) for (const [i, a] of (o.asserts || []).entries()) { let ok = false, info = ''; try { const g = L.loadstring(`return function(E) local f = E.__T and E.__T[${i + 1}] or function() return ${a} end; setfenv(f, setmetatable({}, {__index = function(_, k) if E[k] ~= nil then return E[k] end local w = E.__suche(k); return w end})); local ok, r = pcall(f); return ok and r and true or false, (not ok and tostring(r)) or "" end`, 'Test', true); const h = (await g())[0]; const q = await h(ENV); ok = !!q[0]; info = clean(q[1] || ''); } catch (x) { info = clean(x.message); } asserts.push([a, ok, info]); }
     }
   } catch (x) { if (!(x instanceof Halt) && !/halt/.test(x.message)) err = clean(x.message || x); }
   try { L?.destroy(); } catch { }
-  k.flush(); postMessage({ t: 'ende', out: k.out.replace(/[\x02\x03\x04]/g, ''), err, line, asserts, frames: o.test ? k.frames : null });
+  k.flush(); postMessage({ t: 'ende', out: k.out.replace(/[\x02\x03\x04]/g, ''), err, line, wo, asserts, frames: o.test ? k.frames : null });
 };

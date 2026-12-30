@@ -22,7 +22,7 @@ export async function starte(o, ui) {
   const an = d => { if (tot) return; if (d.t === 'out') ui.out?.(d.s); else if (d.t === 'in') ui.ein?.(); else if (d.t === 'f') ui.bild?.(d.ops); else if (d.t === 'html') ui.html?.(d.s); else if (d.t === 'zuviel') ui.out?.('\n\x02Zu viel Ausgabe, abgebrochen.\x03\n'); else if (d.t === 'app') ui.app?.(anfrage); else if (d.t === 'ende') { if (!sab && d.frames?.length) { let i = 0; const z = () => { if (tot2 || i >= d.frames.length) return; ui.bild?.(d.frames[i++]); requestAnimationFrame(z); }; let tot2 = false; z(); } if (!sab && d.out) ui.out?.(d.out); fertig(d); } };
   const anfrage = q => new Promise(ja => { const w = worker('py'), id = ++nr; (w.offen ??= new Map()).set(id, ja); w.w.postMessage({ t: 'seite', id, anfrage: q }); });
   const tick = () => { if (tot) return; Atomics.add(I, S.FRAME, 1); Atomics.notify(I, S.FRAME); raf = requestAnimationFrame(tick); }; if (I) raf = requestAnimationFrame(tick);
-  aktiv = h; ui.sab?.(sab); const msg = { src: o.src, sab, halt, test: !sab, inputs: o.inputs || [], echo: true, scen: { frames: 600 }, schritte: o.schritte, welt: o.welt };
+  aktiv = h; ui.sab?.(sab); const msg = { src: o.src, sab, halt, test: !sab, inputs: o.inputs || [], echo: true, scen: { frames: 600 }, schritte: o.schritte, skripte: o.skripte, welt: o.welt };
   try {
     if (o.lang === 'cpp') { ui.baut?.(); const b = await nacheinander(() => baue(o.src)); if (tot) return h; if (!b.module) { fertig({ t: 'ende', err: b.log, bau: true }); return h; } ui.warn?.(b.log); cw = cpplauf({ ...msg, module: b.module }, an); }
     else { e = worker(o.lang); await e.bereit; if (tot) return h; e.frei = false; e.an = an; e.w.postMessage({ t: 'lauf', ...msg }); }
@@ -32,7 +32,7 @@ export async function starte(o, ui) {
 /** stiller Testlauf mit Zeitgrenze */
 export function teste(o, ms = o.scen || o.anfragen ? 25000 : 12000) { // Spiele dürfen auf langsamen Handys länger brauchen
   return nacheinander(async () => {
-    aktiv?.stopp(true); const msg = { src: o.src, test: true, inputs: o.inputs || [], scen: o.scen, asserts: o.asserts, anfragen: o.anfragen, schritte: o.schritte, welt: o.welt, echo: o.echo };
+    aktiv?.stopp(true); const msg = { src: o.src, test: true, inputs: o.inputs || [], scen: o.scen, asserts: o.asserts, anfragen: o.anfragen, schritte: o.schritte, skripte: o.skripte, welt: o.welt, echo: o.echo };
     if (o.lang === 'cpp') { const b = await baue(o.src); if (!b.module) return { out: '', err: b.log, bau: true, frames: [] }; return new Promise(ja => { const w = cpplauf({ ...msg, module: b.module }, d => { if (d.t === 'ende') { clearTimeout(t); ja({ ...d, log: b.log }); } }); const t = setTimeout(() => { w.terminate(); ja({ out: '', err: 'Zeit', zeit: true, frames: [] }); }, ms); }); }
     const e = worker(o.lang); await e.bereit; return new Promise(ja => { const t = setTimeout(() => { if (W[o.lang] === e) { toeten(o.lang); worker(o.lang); } ja({ out: '', err: 'Zeit', zeit: true, frames: [] }); }, ms); e.an = d => { if (d.t === 'ende') { clearTimeout(t); e.an = null; ja(d); } }; e.w.postMessage({ t: 'lauf', ...msg }); });
   });

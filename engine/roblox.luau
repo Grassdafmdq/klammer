@@ -473,6 +473,7 @@ local mathE = table.clone(math); if js_test then math.randomseed(7) end
 local ENV = { print = print, warn = warn, typeof = typeof, game = game, Game = game, workspace = workspace, Workspace = workspace, Instance = Instance, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, Color3 = Color3, BrickColor = BrickColor, UDim = UDim, UDim2 = UDim2, Enum = Enum, TweenInfo = TweenInfo, NumberRange = NumberRange, ColorSequence = ColorSequence, NumberSequence = NumberSequence, Random = Random, RaycastParams = RaycastParams, DateTime = DateTime, task = task, wait = function(t) return task.wait(t or 0.03) end, spawn = task.defer, delay = task.delay, tick = function() return 1.8e9 + js_ms() / 1000 end, time = function() return jetzt end, elapsedTime = function() return jetzt end, shared = {}, _G = {}, os = { clock = function() return js_ms() / 1000 end, time = function(t) if t then return os.time(t) end return js_test and 1800000000 or os.time() end, date = os.date, difftime = os.difftime } }
 local skript = neuInst("Script"); setzeEltern(skript, METH.GetService(game, "ServerScriptService")); ENV.script = skript
 local HIER = getfenv(1); for _, k in { "math", "string", "table", "coroutine", "bit32", "utf8", "os", "buffer", "debug", "vector", "assert", "error", "ipairs", "pairs", "next", "pcall", "xpcall", "rawequal", "rawget", "rawlen", "rawset", "select", "setmetatable", "getmetatable", "tonumber", "tostring", "type", "unpack", "newproxy", "gcinfo", "_VERSION" } do if ENV[k] == nil then ENV[k] = HIER[k] end end
+local studio = {}
 local function haupt(f, welt, asserts, dauer)
 	local err = nil; fehlerfang = function(e, spur) if type(e) ~= "string" then e = tostring(e) end; if not err then err = { e, spur or "" } end; if welt.mehr then schreibe(e, 2); err = nil end end
 	setfenv(f, ENV); local figurwill, brauchtWelt = welt.figur, welt.welt
@@ -480,7 +481,7 @@ local function haupt(f, welt, asserts, dauer)
 		if welt.boden then local b = neuInst("Part"); D[b].P = { Name = "Baseplate", Size = v3(512, 16, 512), CFrame = CFrame.new(0, -8, 0), Anchored = true, Color = Color3.fromRGB(91, 154, 76), Material = Enum.Material.Grass }; setzeEltern(b, workspace); local s = neuInst("SpawnLocation"); D[s].P = { Name = "SpawnLocation", Size = v3(12, 1, 12), CFrame = CFrame.new(0, 0.5, 0), Anchored = true, Color = Color3.fromRGB(163, 162, 165) }; setzeEltern(s, workspace) end
 	end
 	if figurwill then task.defer(function() feuer(D[Players].S.PlayerAdded, LP); figurBauen() end) end
-	weiter(coroutine.create(function() f() end)); local ops = ""
+	weiter(coroutine.create(function() f() end)); for _, s in studio do weiter(coroutine.create(function() if not D[s.k].tot then s.f() end end)) end; local ops = ""
 	local ACC = 0
 	local function offen() if err then return false end; if brauchtWelt then return true end return #plan > 0 end
 	while offen() do
@@ -494,4 +495,14 @@ local function haupt(f, welt, asserts, dauer)
 end
 local function suche(p) local o = game; for _, n in string.split(p, ".") do if n == "workspace" or n == "Workspace" then o = workspace elseif n == "PlayerGui" then o = METH.FindFirstChild(LP, "PlayerGui") else o = o and (METH.FindFirstChild(o, n) or METH.FindFirstChild(o, n, true)) end end return o end
 ENV.__suche = suche
-return haupt, ENV
+-- Studio: mehrere Skripte, jedes mit eigenem script, dazu Module für require
+local function dazu(f, art, name, wo)
+	if art == "welt" then setfenv(f, ENV); f(); return end
+	local k = neuInst(art == "modul" and "ModuleScript" or "Script"); D[k].P.Name = name; setzeEltern(k, wo ~= "" and ENV.__teile[wo] or METH.GetService(game, art == "modul" and "ReplicatedStorage" or "ServerScriptService"))
+	setfenv(f, setmetatable({ script = k }, { __index = ENV })); if art == "modul" then D[k].modul = f else studio[#studio + 1] = { f = f, k = k } end
+end
+ENV.require = function(m)
+	local d = typeof(m) == "Instance" and D[m]; if not d or d.K ~= "ModuleScript" then error("Attempted to call require with invalid argument(s).", 2) end; if not d.modul then error("Module code did not return exactly one value", 2) end
+	if d.fertig == nil then local r = table.pack(d.modul()); if r.n ~= 1 or r[1] == nil then error("Module code did not return exactly one value", 2) end; d.fertig = r[1] end return d.fertig
+end
+return haupt, ENV, dazu

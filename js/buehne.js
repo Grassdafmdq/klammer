@@ -47,7 +47,7 @@ export class Buehne {
     for (const o of ops) switch (o[0]) {
       case 'w': this.groesse(o[1], o[2]); this.title = o[3]; this.onTitle?.(o[3]); break; case 'lock': this.sperre(!!o[1]); break; case 'snd': beep(o[1], o[2]); break;
       case 'cur': this.hud.innerHTML = o[1].map(([x, y, w, f, g]) => `<svg viewBox="-12 -12 24 24" style="left:${x / this.W * 100}%;top:${y / this.H * 100}%;width:${24 * g * this.scale}px;transform:translate(-50%,-50%) rotate(${w}deg)"><path d="M9 0-7 7-3 0-7-7Z" fill="${/^[#\w]+$/.test(f) ? f : '#000'}"/></svg>`).join(''); break;
-      case '3': case 'o': case 'x': case 'on': case '3e': case '3l': case '3g': case 'env': L?.push(o); break;
+      case '3': case 'o': case 'x': case 'on': case '3e': case '3l': case '3g': case 'env': case 'tag': L?.push(o); break;
       case 'c': if (drei && !this.hatC) { L.push(['bg', o[1]]); break; } this.hist = this.hist.filter(q => q[0] === 'px'); male(this.c, o, this); this.hist.push(o); break;
       default: male(this.c, o, this); this.hist.push(o); if (this.hist.length > 30000) this.hist.splice(0, 5000);
     }
