@@ -1,0 +1,3 @@
+// Rechnet feine Netze in einem eigenen Worker, damit das Studio flüssig bleibt.
+import { zerlege } from '../js/nanit.js'; import { forme } from '../js/formen.js';
+onmessage = async m => { const d = m.data; try { if (d.t === 'form') { const f = forme(d.n, d.fein, d.samen), r = await zerlege(f.pos, f.nor, f.uv, f.idx); postMessage({ id: d.id, f, d: r }, [f.pos.buffer, f.nor.buffer, f.uv.buffer, f.idx.buffer, r.ix.buffer]); } else { const r = []; for (const n of d.netze) r.push(await zerlege(n.pos, n.nor, n.uv, n.idx, s => postMessage({ id: d.id, s }))); postMessage({ id: d.id, d: r }); } } catch (e) { postMessage({ id: d.id, f: null, fehler: String(e.message || e) }); } };
