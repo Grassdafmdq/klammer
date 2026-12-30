@@ -1,5 +1,6 @@
 -- Roblox-Umgebung für Klammer: Instanzen, Datentypen, Dienste, einfache Physik. Läuft im echten Luau.
 local js_frame, js_input, js_ms, js_write, js_ops, js_test, js_events, js_save, js_load, js_sleep = ...
+local PLUS -- Erweiterung fürs Studio (studio.luau), in den Übungen immer nil
 local INP -- Eingaben dieses Bildes
 local fmt, floor, abs, min, max, sqrt, clamp, huge = string.format, math.floor, math.abs, math.min, math.max, math.sqrt, math.clamp, math.huge
 local rawtypeof, rawprint = typeof, print
@@ -142,15 +143,16 @@ function RD.NextNumber(r, a, b) return (a or 0) + rnd(r) * ((b or 1) - (a or 0))
 local RP = typ("RaycastParams", {}); RP.__index = RP; local RaycastParams = { new = function() return setmetatable({ FilterDescendantsInstances = {}, FilterType = Enum.RaycastFilterType.Exclude }, RP) end }
 local DateTime = { now = function() return { UnixTimestamp = floor(1.8e9 + js_ms() / 1000) } end }
 
+local D = setmetatable({}, { __mode = "k" })
 -- Ablaufplaner --------------------------------------------------------------
 local jetzt, plan, reihe, fehlerfang, laeuft = 0, {}, 0, nil, true
 local task = {}
 local function weiter(co, ...)
-	if coroutine.status(co) == "dead" then return end
+	if coroutine.status(co) == "dead" then return end; if PLUS then local k = PLUS.ZU[co]; if k and D[k].tot then return end end
 	local ok, e = coroutine.resume(co, ...)
 	if not ok then local spur = debug.traceback(co); fehlerfang(e, spur) end
 end
-local function neu(f, ...) if type(f) == "thread" then return f end; if type(f) ~= "function" then error("missing argument #1 (function or thread expected)", 3) end return coroutine.create(f) end
+local function neu(f, ...) if type(f) == "thread" then return f end; if type(f) ~= "function" then error("missing argument #1 (function or thread expected)", 3) end; local co = coroutine.create(f); if PLUS then PLUS.ZU[co] = PLUS.ZU[coroutine.running()] end return co end
 local function planen(co, t, ...) reihe += 1; plan[#plan + 1] = { co = co, t = t, n = reihe, a = table.pack(...) } end
 task.wait = function(t) t = max(t or 0, 0); local co = coroutine.running(); if t ~= t then t = 0 end; local st = jetzt; planen(co, jetzt + max(t, 1 / 120)); coroutine.yield(); return jetzt - st end
 task.spawn = function(f, ...) local co = neu(f); weiter(co, ...); return co end
@@ -163,17 +165,17 @@ local function faellig()
 end
 local SG, CN = typ("RBXScriptSignal", {}), typ("RBXScriptConnection", {}); SG.__index = SG; CN.__index = CN; SG.__tostring = function() return "Signal" end
 local function signal() return setmetatable({ l = {}, w = {} }, SG) end
-function SG.Connect(s, f) if s == nil or getmetatable(s) ~= SG then error("Expected ':' not '.' calling member function Connect", 2) end; if type(f) ~= "function" then error("Attempt to connect failed: Passed value is not a function", 2) end; local c = setmetatable({ s = s, f = f, Connected = true }, CN); s.l[#s.l + 1] = c; return c end
+function SG.Connect(s, f) if s == nil or getmetatable(s) ~= SG then error("Expected ':' not '.' calling member function Connect", 2) end; if type(f) ~= "function" then error("Attempt to connect failed: Passed value is not a function", 2) end; local c = setmetatable({ s = s, f = f, Connected = true }, CN); if PLUS then c.k = PLUS.ZU[coroutine.running()] end; s.l[#s.l + 1] = c; return c end
 function SG.Once(s, f) local c; c = SG.Connect(s, function(...) c:Disconnect(); f(...) end); return c end
 function SG.Wait(s) s.w[#s.w + 1] = coroutine.running(); return coroutine.yield() end
 function CN.Disconnect(c) c.Connected = false; local i = table.find(c.s.l, c); if i then table.remove(c.s.l, i) end end
 local function feuer(s, ...)
 	if not s then return end; local w = s.w; if #w > 0 then s.w = {}; for _, co in w do weiter(co, ...) end end
-	if #s.l > 0 then for _, c in table.clone(s.l) do if c.Connected then weiter(coroutine.create(c.f), ...) end end end
+	if #s.l > 0 then for _, c in table.clone(s.l) do if c.Connected and not (c.k and D[c.k].tot) then local co = coroutine.create(c.f); if c.k then PLUS.ZU[co] = c.k end; weiter(co, ...) end end end
 end
 
 -- Instanzen -----------------------------------------------------------------
-local INST = typ("Instance", {}); local D = setmetatable({}, { __mode = "k" }); local METH, KLASSEN = {}, {}; local nid = 0
+local INST = typ("Instance", {}); local METH, KLASSEN = {}, {}; local nid = 0
 local schmutzig, weg, teile, guineu, guiweg = {}, {}, {}, {}, {}; local DATAMODEL, workspace
 local function klasse(n, eltern, props, evs) local k = { Name = n, P = {}, E = {}, eltern = eltern, ist = {} }; if eltern then local e = KLASSEN[eltern]; for a, b in e.P do k.P[a] = b end; for a, b in e.E do k.E[a] = b end; for a in e.ist do k.ist[a] = true end end; k.ist[n] = true; for a, b in props or {} do k.P[a] = b end; for _, b in evs or {} do k.E[b] = true end; KLASSEN[n] = k end
 local NIL = {}; local v0, weiss = v3(0, 0, 0), c3(1, 1, 1); local grau = Color3.fromRGB(163, 162, 165)
@@ -204,7 +206,7 @@ local function pfad(o) local d = D[o]; local t = {}; while o and D[o] and D[o].K
 local function unter(o, a) local p = D[o] and D[o].Parent; while p do if p == a then return true end; p = D[p].Parent end return false end
 local function istGui(d) return KLASSEN[d.K].ist.GuiBase or d.K:sub(1, 2) == "UI" end
 local function anmelden(o, da)
-	local d = D[o]
+	local d = D[o]; if PLUS then PLUS.anmelden(o, d, da) end
 	if KLASSEN[d.K].ist.BasePart then if da and not teile[o] then teile[o] = d; schmutzig[o] = d elseif not da and teile[o] then teile[o] = nil; weg[#weg + 1] = d.id; schmutzig[o] = nil end end
 	if istGui(d) then guineu.x = true end
 	if (d.K == "PointLight" or d.K == "ParticleEmitter" or d.K == "Fire" or d.K == "SpotLight" or d.K == "Smoke" or d.K == "Sparkles") and d.Parent and D[d.Parent] and teile[d.Parent] then schmutzig[d.Parent] = D[d.Parent] end
@@ -222,12 +224,13 @@ local function neuInst(k) nid += 1; local o = setmetatable({}, INST); D[o] = { K
 local AUTO = { Velocity = "AssemblyLinearVelocity" }
 local function orient(c) local x, y, z = math.asin(clamp(-c[9], -1, 1)), math.atan2(c[6], c[12]), math.atan2(c[7], c[8]); local function g(v) v = math.deg(v); return floor(v * 1000 + 0.5) / 1000 end return v3(g(x), g(y), g(z)) end
 local function hole(o, d, k)
+	if d.roh then PLUS.auspacken(d) end
 	local v = d.P[k]; if v ~= nil then if v == NIL then return nil end return v end
 	local K = KLASSEN[d.K]; if K.ist.BasePart then if k == "Position" then return hole(o, d, "CFrame").Position elseif k == "Orientation" or k == "Rotation" then return orient(hole(o, d, "CFrame")) elseif k == "BrickColor" then return BrickColor.new("Medium stone grey") end end
 	v = K.P[k]; if v == NIL then return nil end return v
 end
 INST.__index = function(o, k)
-	local d = D[o]; if k == "Parent" then return d.Parent elseif k == "ClassName" then return d.K end
+	local d = D[o]; if PLUS then local f = PLUS.lies[k]; if f then local v, ja = f(o, d); if ja then return v end end end; if k == "Parent" then return d.Parent elseif k == "ClassName" then return d.K end
 	if AUTO[k] and KLASSEN[d.K].ist.BasePart then k = AUTO[k] end
 	local K = KLASSEN[d.K]; if d.P[k] ~= nil or K.P[k] ~= nil then return hole(o, d, k) end
 	if K.E[k] then local s = d.S[k]; if not s then s = signal(); d.S[k] = s end return s end
@@ -242,16 +245,16 @@ local function setze(o, k, v)
 		if k == "Position" then will(v, "Vector3", 3); local c = hole(o, d, "CFrame"); d.P.CFrame = cf(v.X, v.Y, v.Z, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]); d.ruht = nil
 		elseif k == "Orientation" or k == "Rotation" then local p = hole(o, d, "CFrame"); d.P.CFrame = CFrame.fromOrientation(math.rad(v.X), math.rad(v.Y), math.rad(v.Z)) + p.Position
 		elseif k == "BrickColor" then d.P.BrickColor = v; d.P.Color = v.Color else if k == "Color" then d.P.BrickColor = nil end; d.P[k] = v == nil and NIL or v; if k == "CFrame" then d.ruht = nil end end
-		if teile[o] then schmutzig[o] = d end; if k == "CFrame" and d.char then d.char.teleport = true end
+		if teile[o] then if PLUS then PLUS.teilneu(o, d, k) else schmutzig[o] = d end end; if k == "CFrame" and d.char then d.char.teleport = true end
 	else
 		if d.K == "Humanoid" then if k == "Health" then v = clamp(v, 0, hole(o, d, "MaxHealth")); local alt = hole(o, d, "Health"); d.P.Health = v; if alt ~= v then feuer(d.S.HealthChanged, v); if v <= 0 then d.tot0 = true end end end end
 		d.P[k] = v == nil and NIL or v; if istGui(d) then guineu.x = true end
-		if (d.K == "PointLight" or d.K == "ParticleEmitter" or d.K == "Fire") and d.Parent and teile[d.Parent] then schmutzig[d.Parent] = D[d.Parent] end
+		if PLUS then PLUS.wertneu(o, d, k) elseif (d.K == "PointLight" or d.K == "ParticleEmitter" or d.K == "Fire") and d.Parent and teile[d.Parent] then schmutzig[d.Parent] = D[d.Parent] end
 	end
 	if d.S.Changed then feuer(d.S.Changed, (K.ist.ValueBase and k == "Value") and v or k) end; local s = d.S[k .. "!"]; if s then feuer(s) end; if k == "Position" or k == "CFrame" then local t = d.S[(k == "Position" and "CFrame" or "Position") .. "!"]; if t then feuer(t) end end
 end
 INST.__newindex = function(o, k, v)
-	local d = D[o]; if k == "Parent" then if v ~= nil and typeof(v) ~= "Instance" then error(fmt("invalid argument #3 (Instance expected, got %s)", typeof(v)), 2) end setzeEltern(o, v); return end
+	local d = D[o]; if PLUS then local f = PLUS.setz[k]; if f and f(o, d, v) then return end end; if k == "Parent" then if v ~= nil and typeof(v) ~= "Instance" then error(fmt("invalid argument #3 (Instance expected, got %s)", typeof(v)), 2) end setzeEltern(o, v); return end
 	local K = KLASSEN[d.K]; local def = K.P[k]; if def == nil then if K.E[k] or METH[k] then error(fmt("%s is not a valid member of %s \"%s\"", tostring(k), d.K, pfad(o)), 2) end error(fmt('%s is not a valid member of %s "%s"', tostring(k), d.K, pfad(o)), 2) end
 	if k == "ClassName" or k == "UserId" or k == "AbsoluteSize" then error("Unable to assign property " .. k .. ". Property is read only", 2) end
 	if def ~= NIL then local w, g = typeof(def), typeof(v); if w ~= g then if w == "string" and g == "number" then v = tostring(v) elseif w == "EnumItem" and g == "string" then v = Enum[def.EnumType][v] elseif w == "number" and g == "string" and tonumber(v) then v = tonumber(v) else error(fmt("Unable to assign property %s. %s expected, got %s", k, w == "EnumItem" and "EnumItem" or w, g), 2) end end end
@@ -332,7 +335,7 @@ end
 -- Physik ----------------------------------------------------------------------
 local function halb(d) local s = d.P.Size or KLASSEN[d.K].P.Size; return s.X / 2, s.Y / 2, s.Z / 2 end
 local function kasten(d) local c = d.P.CFrame or KLASSEN[d.K].P.CFrame; local a, b, e = halb(d); return c, abs(c[4]) * a + abs(c[5]) * b + abs(c[6]) * e, abs(c[7]) * a + abs(c[8]) * b + abs(c[9]) * e, abs(c[10]) * a + abs(c[11]) * b + abs(c[12]) * e end
-local function wert(d, k) local v = d.P[k]; if v == nil then return KLASSEN[d.K].P[k] end return v end
+local function wert(d, k) if d.roh then PLUS.auspacken(d) end local v = d.P[k]; if v == nil then return KLASSEN[d.K].P[k] end return v end
 local function strahl(o, r, params)
 	local L = r.Magnitude; if L == 0 then return nil end; local b, bp, bn = L, nil, nil; local ein = params and params.FilterType.Name == "Include"
 	for p, d in teile do
@@ -436,7 +439,7 @@ local function ud(u) return { u.X.Scale, u.X.Offset, u.Y.Scale, u.Y.Offset } end
 local function guibaum(o)
 	local d = D[o]; local r = { id = d.id, k = d.K, n = d.P.Name, c = {} }; local K = KLASSEN[d.K]
 	if K.ist.GuiObject then r.p, r.s, r.a = ud(wert(d, "Position")), ud(wert(d, "Size")), { d.P.AnchorPoint and d.P.AnchorPoint.X or 0, d.P.AnchorPoint and d.P.AnchorPoint.Y or 0 }; r.bg = hex(wert(d, "BackgroundColor3")); r.bc = hex(wert(d, "BorderColor3")); for _, k in GP do if K.P[k] ~= nil then r[k] = wert(d, k) end end
-		if K.P.Text then r.tc = hex(wert(d, "TextColor3")); r.font = wert(d, "Font").Name; r.xa = wert(d, "TextXAlignment").Name; r.ya = wert(d, "TextYAlignment").Name; r.sc = hex(wert(d, "TextStrokeColor3")) end; r.auto = wert(d, "AutomaticSize").Name end
+		if K.P.Text then r.tc = hex(wert(d, "TextColor3")); r.font = wert(d, "Font").Name; r.xa = wert(d, "TextXAlignment").Name; r.ya = wert(d, "TextYAlignment").Name; r.sc = hex(wert(d, "TextStrokeColor3")) end; r.auto = wert(d, "AutomaticSize").Name; if PLUS and K.P.Image ~= nil then r.Image = wert(d, "Image"); r.ImageTransparency = wert(d, "ImageTransparency") or 0 end end
 	if K.ist.ScreenGui or d.K == "BillboardGui" then r.Visible = wert(d, "Enabled"); if d.K == "BillboardGui" then r.s = ud(wert(d, "Size")); local a = d.P.Adornee or d.Parent; if a and a ~= NIL and D[a] then if D[a].K == "Model" then a = METH.FindFirstChildWhichIsA(a, "BasePart") end; r.an = a and D[a].id or 0 end; local so = wert(d, "StudsOffset"); r.o = { so.X, so.Y, so.Z } end end
 	for _, c in d.C do local e = D[c]; if e.K == "UICorner" then local u = wert(e, "CornerRadius"); r.rad = { u.Scale, u.Offset } elseif e.K == "UIStroke" then r.st = { hex(wert(e, "Color")), wert(e, "Thickness") } elseif e.K == "UIPadding" then r.pad = { ud({ X = wert(e, "PaddingLeft"), Y = wert(e, "PaddingTop") }), ud({ X = wert(e, "PaddingRight"), Y = wert(e, "PaddingBottom") }) } elseif e.K == "UIListLayout" then r.lay = { wert(e, "FillDirection").Name, wert(e, "Padding").Offset, wert(e, "HorizontalAlignment").Name, wert(e, "VerticalAlignment").Name, wert(e, "SortOrder").Name } elseif e.K == "UIGridLayout" then r.grid = { ud(wert(e, "CellSize")), ud(wert(e, "CellPadding")), wert(e, "SortOrder").Name, wert(e, "HorizontalAlignment").Name } elseif e.K == "UIGradient" then local g = wert(e, "Color"); r.gr = { hex(g.a), hex(g.b), wert(e, "Rotation") } elseif KLASSEN[e.K].ist.GuiObject then r.c[#r.c + 1] = guibaum(c) end end
 	return r
@@ -455,15 +458,15 @@ local function bild()
 	return table.concat(z, "\n")
 end
 local function objekt(id) local function s(o) if D[o].id == id then return o end; for _, c in D[o].C do local r = s(c); if r then return r end end return nil end return s(game) end
-local IO = typ("InputObject", {}); IO.__index = IO
+local IO = typ("InputObject", {}); IO.__index = IO; local eingabenPlus
 local function eingaben()
-	local s = js_input(); local t = string.split(s, "|"); INP = { mx = tonumber(t[1]), my = tonumber(t[2]), mb = t[3] == "1", lx = tonumber(t[4]), ly = tonumber(t[5]), wheel = tonumber(t[6]), klick = tonumber(t[7]), edge = {}, up = {}, down = {} }
+	local s = js_input(); local t = string.split(s, "|"); INP = { mx = tonumber(t[1]), my = tonumber(t[2]), mb = t[3] == "1", lx = tonumber(t[4]), ly = tonumber(t[5]), wheel = tonumber(t[6]), klick = tonumber(t[7]), klick2 = tonumber(t[11]), edge = {}, up = {}, down = {} }
 	for _, k in string.split(t[8], ",") do if k ~= "" then INP.down[tonumber(k)] = true end end; for _, k in string.split(t[9], ",") do if k ~= "" then INP.edge[tonumber(k)] = true end end; for _, k in string.split(t[10], ",") do if k ~= "" then INP.up[tonumber(k)] = true end end
 	if kamera.CameraType.Name ~= "Scriptable" and (INP.mb or INP.wheel ~= 0) then gierung -= INP.lx * 0.006; neigung = clamp(neigung + INP.ly * 0.005, -0.2, 1.45); abstand = clamp(abstand + INP.wheel * 0.01, 4, 60) end
 	local function ereignis(sig, c) feuer(D[UIS].S[sig], setmetatable({ KeyCode = Enum.KeyCode[TNAME[c]], UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState[sig == "InputBegan" and "Begin" or "End"] }, IO), false); local b = D[METH.GetService(game, "ContextActionService")].bind; if b then for n, a in b do if a.k[c] then weiter(coroutine.create(a.f), n, Enum.UserInputState[sig == "InputBegan" and "Begin" or "End"], { KeyCode = a.k[c] }) end end end end
 	for c in INP.edge do if TNAME[c] then ereignis("InputBegan", c); if c == 32 then feuer(D[UIS].S.JumpRequest) end end end; for c in INP.up do if TNAME[c] then ereignis("InputEnded", c) end end
 	if INP.klick > 0 then feuer(D[UIS].S.InputBegan, setmetatable({ KeyCode = Enum.KeyCode.Unknown, UserInputType = Enum.UserInputType.MouseButton1, Position = v3(INP.mx, INP.my, 0) }, IO), false); feuer(D[UIS].S.m1) end
-	local e = js_events(); if e ~= "" then for _, q in string.split(e, "\n") do local a = string.split(q, "\t"); if a[1] == "6" then local z = METH.FindFirstChild(workspace, a[3], true); if z and figur then local p, g = z, 4; if METH.IsA(z, "BasePart") then p, g = z.Position, z.Size.Y / 2 else p = z:GetPivot().Position end; figur.d.P.CFrame = figur.d.P.CFrame - figur.d.P.CFrame.Position + p + v3(0, g + 2.9, 0); figur.v = v3(0, 0, 0) end end; local o = objekt(tonumber(a[2])); if o then local d = D[o]
+	local e = js_events(); if e ~= "" then for _, q in string.split(e, "\n") do local a = string.split(q, "\t"); if PLUS and PLUS.ereignis(a[1], tonumber(a[2]), a[3]) then continue end; if a[1] == "6" then local z = METH.FindFirstChild(workspace, a[3], true); if z and figur then local p, g = z, 4; if METH.IsA(z, "BasePart") then p, g = z.Position, z.Size.Y / 2 else p = z:GetPivot().Position end; figur.d.P.CFrame = figur.d.P.CFrame - figur.d.P.CFrame.Position + p + v3(0, g + 2.9, 0); figur.v = v3(0, 0, 0) end end; local o = objekt(tonumber(a[2])); if o then local d = D[o]
 		if a[1] == "1" then feuer(d.S.MouseButton1Down); feuer(d.S.MouseButton1Up); feuer(d.S.MouseButton1Click); feuer(d.S.Activated) elseif a[1] == "2" then local cd = METH.FindFirstChildOfClass(o, "ClickDetector") or (d.Parent and METH.FindFirstChildOfClass(d.Parent, "ClickDetector")); if cd then feuer(D[cd].S.MouseClick, LP) end elseif a[1] == "3" then setze(o, "Text", a[3] or ""); feuer(d.S.FocusLost, true) elseif a[1] == "4" then feuer(d.S.MouseEnter) elseif a[1] == "5" then feuer(d.S.MouseLeave) end end end end
 end
 eingaben()
@@ -481,12 +484,12 @@ local function haupt(f, welt, asserts, dauer)
 		if welt.boden then local b = neuInst("Part"); D[b].P = { Name = "Baseplate", Size = v3(512, 16, 512), CFrame = CFrame.new(0, -8, 0), Anchored = true, Color = Color3.fromRGB(91, 154, 76), Material = Enum.Material.Grass }; setzeEltern(b, workspace); local s = neuInst("SpawnLocation"); D[s].P = { Name = "SpawnLocation", Size = v3(12, 1, 12), CFrame = CFrame.new(0, 0.5, 0), Anchored = true, Color = Color3.fromRGB(163, 162, 165) }; setzeEltern(s, workspace) end
 	end
 	if figurwill then task.defer(function() feuer(D[Players].S.PlayerAdded, LP); figurBauen() end) end
-	weiter(coroutine.create(function() f() end)); for _, s in studio do weiter(coroutine.create(function() if not D[s.k].tot then s.f() end end)) end; local ops = ""
+	weiter(coroutine.create(function() f() end)); for _, s in studio do weiter(coroutine.create(function() if not D[s.k].tot then s.f() end end)) end; if PLUS then PLUS.start() end; local ops = ""
 	local ACC = 0
 	local function offen() if err then return false end; if brauchtWelt then return true end return #plan > 0 end
 	while offen() do
 		faellig(); if err then break end
-		if brauchtWelt then local s = bild(); local dt = js_frame(s); if dt == 0 then break end; jetzt += dt; eingaben()
+		if brauchtWelt then local s = bild(); local dt = js_frame(s); if dt == 0 then break end; jetzt += dt; eingaben(); if eingabenPlus then eingabenPlus(dt) end
 			feuer(D[RunService].S.RenderStepped, dt); feuer(D[RunService].S.PreRender, dt); if D[RunService].bind then for _, g in D[RunService].bind do weiter(coroutine.create(g), dt) end end
 			feuer(D[RunService].S.Stepped, jetzt, dt); feuer(D[RunService].S.PreSimulation, dt); ACC = min(ACC + dt, 0.1); while ACC >= 1 / 61 do tweenen(1 / 60); schritt(1 / 60); ACC -= 1 / 60 end; feuer(D[RunService].S.Heartbeat, dt); feuer(D[RunService].S.PostSimulation, dt)
 		else local n = huge; for _, p in plan do n = min(n, p.t) end; if n > dauer then break end; if n > jetzt then js_sleep((n - jetzt) * 1000); jetzt = n end; tweenen(1 / 60) end
@@ -505,4 +508,8 @@ ENV.require = function(m)
 	local d = typeof(m) == "Instance" and D[m]; if not d or d.K ~= "ModuleScript" then error("Attempted to call require with invalid argument(s).", 2) end; if not d.modul then error("Module code did not return exactly one value", 2) end
 	if d.fertig == nil then local r = table.pack(d.modul()); if r.n ~= 1 or r[1] == nil then error("Module code did not return exactly one value", 2) end; d.fertig = r[1] end return d.fertig
 end
-return haupt, ENV, dazu
+-- Zugang für studio.luau
+local KERN = { js_ops = js_ops, js_ms = js_ms, js_test = js_test, js_frame = js_frame, D = D, METH = METH, KLASSEN = KLASSEN, klasse = klasse, neuInst = neuInst, setzeEltern = setzeEltern, setze = setze, hole = hole, wert = wert, feuer = feuer, signal = signal, unter = unter, pfad = pfad, typ = typ, TYP = TYP, typeof = typeof, num = num, NIL = NIL, v3 = v3, v2 = v2, cf = cf, c3 = c3, V3 = V3, CF = CF, C3 = C3, quat = quat, ausquat = ausquat, achse = achse, schau = schau, dreh = dreh, rueck = rueck, orient = orient, hex = hex, ENV = ENV, Vector3 = Vector3, Vector2 = Vector2, CFrame = CFrame, Color3 = Color3, BrickColor = BrickColor, UDim2 = UDim2, UDim = UDim, Enum = Enum, Random = Random, RD = RD, task = task, weiter = weiter, warn = warn, schreibe = schreibe, game = game, workspace = workspace, Players = Players, Lighting = Lighting, LP = LP, kamera = kamera, UIS = UIS, RS = RS, RunService = RunService, teile = teile, jenc = jenc, jdec = jdec, dienst = dienst, guibaum = guibaum, guineu = guineu, spawnort = spawnort, TASTE = TASTE, TNAME = TNAME, IO = IO, NumberRange = NumberRange, ColorSequence = ColorSequence, NumberSequence = NumberSequence, CS = CS, NSQ = NSQ, weich = weich, objekt = objekt }
+function KERN.jetzt() return jetzt end; function KERN.INP() return INP end; function KERN.weg() local w = weg; weg = {}; return w end; function KERN.schmutzig() return schmutzig end; function KERN.sauber() schmutzig = {} end; function KERN.figur(f) if f ~= nil then figur = f or nil end return figur end; function KERN.kamerawerte() return gierung, neigung, abstand end; function KERN.kameraset(a, b, c) gierung, neigung, abstand = a, b, c end
+function KERN.an(p) PLUS = p; schritt = p.schritt; bild = p.bild; strahl = p.strahl; figurBauen = p.figurBauen; eingabenPlus = p.eingaben end
+return haupt, ENV, dazu, KERN

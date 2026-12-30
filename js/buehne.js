@@ -30,7 +30,7 @@ export class Buehne {
     this.W = 960; this.H = 540; this.pix = {}; this.hist = []; this.drei = null; this.ui = new Map(); this.still = still; this.scale = 1; this.leaf = null; this.title = '';
     this.ro = new ResizeObserver(() => this.fit()); this.ro.observe(this.root); this.eingabe(); this.fit();
   }
-  weg() { this.ro.disconnect(); this.d3?.weg(); this.root.remove(); this.tot = true; }
+  weg() { this.ro.disconnect(); this.sb?.aus(); this.d3?.weg(); this.root.remove(); this.tot = true; }
   groesse(w, h) { if (w === this.W && h === this.H) return; this.W = w; this.H = h; this.root.style.setProperty('--w', w); this.root.style.setProperty('--h', h); this.fit(); this.base(); }
   fit() {
     const w = this.root.clientWidth || this.W; this.scale = w / this.W; const d = Math.min(this.still ? 2 : devicePixelRatio || 1, 2.5), cw = Math.max(1, Math.round(this.W * this.scale * d)), ch = Math.max(1, Math.round(this.H * this.scale * d));
@@ -38,9 +38,9 @@ export class Buehne {
   }
   base() { this.c.setTransform(this.cv.width / this.W, 0, 0, this.cv.height / this.H, 0, 0); }
   verbinde(sab) { this.sab = sab; this.i = sab ? new Int32Array(sab) : null; if (this.i) { this.i[S.W] = this.W; this.i[S.H] = this.H; this.i[S.MX] = this.W / 2; this.i[S.MY] = this.H / 2; } }
-  neu() { this.hist = []; this.pix = {}; this.drei = null; this.d3?.leer(); this.box3.hidden = true; this.gui.textContent = ''; this.hud.textContent = ''; this.ui.clear(); this.lock = false; this.root.classList.remove('hat3'); this.base(); this.c.clearRect(0, 0, this.W, this.H); }
+  neu() { this.sb?.neu(); this.hist = []; this.pix = {}; this.drei = null; this.d3?.leer(); this.box3.hidden = true; this.gui.textContent = ''; this.hud.textContent = ''; this.ui.clear(); this.lock = false; this.root.classList.remove('hat3'); this.base(); this.c.clearRect(0, 0, this.W, this.H); }
   async bild(ops) {
-    if (this.tot) return; if (ops[0]?.[0] === 'rbx') return this.roblox(ops[0][1]);
+    if (this.tot) return; if (ops[0]?.[0] === 'rbx') return ops[0][2] ? this.studio(ops) : this.roblox(ops[0][1]);
     const drei = ops.some(o => o[0] === '3'); if (drei) await this.ab3();
     if (this.tot) return; let in3 = false; const L = drei ? [] : null; if (drei) this.drei = true;
     if (drei) { this.c.save(); this.c.setTransform(1, 0, 0, 1, 0, 0); this.c.clearRect(0, 0, this.cv.width, this.cv.height); this.c.restore(); this.hist = []; }
@@ -53,17 +53,27 @@ export class Buehne {
     }
     if (drei) this.d3.bild(L);
   }
-  async ab3() { if (!this.d3) { this.d3p ??= import('./drei.js').then(m => { if (!this.tot) { this.d3 = new m.Drei(this.box3, this); this.d3.fit(this.root.clientWidth, this.root.clientHeight); } }); await this.d3p; } this.box3.hidden = false; this.root.classList.add('hat3'); }
+  async ab3() { if (this.sb) { this.sb.weg(); this.sb = this.d3 = this.d3p = null; } if (!this.d3) { this.d3p ??= import('./drei.js').then(m => { if (!this.tot) { this.d3 = new m.Drei(this.box3, this); this.d3.fit(this.root.clientWidth, this.root.clientHeight); } }); await this.d3p; } this.box3.hidden = false; this.root.classList.add('hat3'); }
+  /** Bild aus dem Studio: eigener Zeichner mit echter Physik, Licht und Effekten */
+  async studio(ops) {
+    if (!this.sb) { this.sbp ??= import('./spielbild.js').then(m => { if (this.tot) return; if (this.d3) { this.d3.weg(); this.d3p = null; } this.sb = new m.SpielBild(this); this.d3 = this.sb.sz; this.d3.fit(this.root.clientWidth, this.root.clientHeight); }); (this.warte ??= []).push(ops); await this.sbp; this.box3.hidden = false; this.root.classList.add('hat3'); const w = this.warte; this.warte = null; if (this.tot || !w) return; this.sb.warte = null; for (let i = 0; i < w.length; i++) this.sb.bild(w[i], i < w.length - 1); return; } this.box3.hidden = false; this.root.classList.add('hat3'); this.sb.bild(ops);
+  }
   async roblox(s) {
     await this.ab3(); if (this.tot) return; const L = [];
     for (const z of s.split('\n')) { const a = z.split('\t'); switch (a[0]) {
       case 'o': L.push(['o', +a[1], +a[2], +a[3], +a[4], +a[5], +a[6], +a[7], +a[8], +a[9], +a[10], +a[11], +a[12], a[13], +a[14], +a[15], 0, null, null, a[16], a[17]]); break; case 'x': L.push(['x', +a[1]]); break;
       case 'k': L.push(['3', +a[1], +a[2], +a[3], +a[4], +a[5], +a[6], 0, 1, 0, +a[7] * .72, 0]); break; case 'l': L.push(['tag', +a[1], +a[2], +a[3], a[4], a[5]]); break;
-      case 'g': this.guiJson = JSON.parse(z.slice(2)); this.baue(); break; case 'S': beep(+a[1], +a[2]); break;
+      case 'g': this.guiJson = JSON.parse(z.slice(2)); this.baue(); break; case 'S': beep(+a[1], +a[2]); break; default: this.hudzeile(a, z);
+    } }
+    this.d3.bild(L); if (this.ui.size) this.schilder();
+  }
+  /** Rangliste, Leben und Taste zum Benutzen */
+  hudzeile(a) {
+    switch (a[0]) {
       case 'b': { let t = this.hud.querySelector('.rang'); if (a.length < 3) { t?.remove(); break; } t ??= el('div', 'rang', this.hud); t.textContent = ''; const r = el('div', '', t); el('span', '', r).textContent = 'Name'; const r2 = el('div', '', t); el('span', '', r2).textContent = a[1]; for (let i = 2; i < a.length; i += 2) { el('b', '', r).textContent = a[i]; el('b', '', r2).textContent = a[i + 1]; } break; }
       case 'h': { let t = this.hud.querySelector('.leben'); if (+a[1] >= +a[2]) { t?.remove(); break; } t ??= el('div', 'leben', this.hud); t.style.setProperty('--p', a[1] / a[2]); break; }
-      case 'p': { this.hud.querySelector('.taste')?.remove(); if (a[1]) { const t = el('button', 'taste', this.hud); el('kbd', '', t).textContent = a[1]; el('span', '', t).textContent = [a[3], a[2]].filter(Boolean).join(': '); const c = TASTEN['Key' + a[1]] || 69; t.onpointerdown = e => { e.preventDefault(); this.taste(c, true); }; t.onpointerup = () => this.taste(c, false); } break; } } }
-    this.d3.bild(L); if (this.ui.size) this.schilder();
+      case 'p': { this.hud.querySelector('.taste')?.remove(); if (a[1]) { const t = el('button', 'taste', this.hud); el('kbd', '', t).textContent = a[1]; el('span', '', t).textContent = [a[3], a[2]].filter(Boolean).join(': '); const c = TASTEN['Key' + a[1]] || 69; t.onpointerdown = e => { e.preventDefault(); this.taste(c, true); }; t.onpointerup = () => this.taste(c, false); } break; }
+    }
   }
   ereignis(art, id, text = '') { if (!this.i) return; const b = new TextEncoder().encode(text).slice(0, 2000); if (b.length) new Uint8Array(this.sab).set(b, S.TEXTS); const k = S.EV + (this.i[S.EVW] % S.EVN) * 3; this.i[k] = art; this.i[k + 1] = id; this.i[k + 2] = b.length; Atomics.add(this.i, S.EVW, 1); }
   baue() {
@@ -81,6 +91,7 @@ export class Buehne {
         if (n.grid) Object.assign(s, { flexWrap: 'wrap', gap: `${n.grid[1][3]}px ${n.grid[1][1]}px`, alignContent: 'flex-start', justifyContent: n.grid[3] === 'Center' ? 'center' : 'flex-start' });
         if ('Text' in n) { const g = n.TextScaled ? Math.max(9, Math.min(60, (n.s[3] + n.s[2] * (p.offsetHeight || this.H)) * .62, 1.7 * (n.s[1] + n.s[0] * (p.offsetWidth || this.W)) / Math.max(1, String(n.Text).length))) : n.TextSize; Object.assign(s, { color: n.TextTransparency >= 1 ? 'transparent' : n.tc, fontSize: g + 'px', fontWeight: F[n.font] || '400', fontFamily: 'Archivo,Arial,sans-serif', lineHeight: 1.15, textAlign: { Left: 'left', Center: 'center', Right: 'right' }[n.xa], justifyContent: { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[n.xa], alignItems: { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[n.ya], whiteSpace: n.TextWrapped || n.TextScaled ? 'normal' : 'pre', textShadow: n.TextStrokeTransparency < 1 ? `0 0 2px ${n.sc},1px 1px 1px ${n.sc},-1px -1px 1px ${n.sc}` : 'none' }); }
       }
+      if (n.Image && this.sb) s.backgroundImage = `url(${this.sb.bildadresse(n.Image)})`, s.backgroundSize = '100% 100%';
       Object.assign(e.style, s); if ('Text' in n) { if (tag === 'input') { if (document.activeElement !== e) e.value = n.Text; e.placeholder = n.PlaceholderText || ''; } else { let t = e.firstChild?.nodeName === 'SPAN' ? e.firstChild : null; if (!t) { t = el('span'); e.prepend(t); } const v = ent(String(n.Text)); if (t.textContent !== v) t.textContent = v; } }
       const kids = n.lay && n.lay[4] !== 'LayoutOrder' ? [...n.c].sort((a, b) => a.n < b.n ? -1 : 1) : n.lay || n.grid ? [...n.c].sort((a, b) => (a.LayoutOrder || 0) - (b.LayoutOrder || 0)) : n.c; const off = 'Text' in n && tag !== 'input' ? 1 : 0; if (n.grid) for (const k of kids) k.s = n.grid[0]; if (tag !== 'input') kids.forEach((k, j) => eins(k, e, !!(n.lay || n.grid), j + off)); if (n.k === 'BillboardGui') { e._an = n.an; e._o = n.o; }
     };
@@ -92,7 +103,7 @@ export class Buehne {
   eingabe() {
     const r = this.root, pos = e => { const b = r.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * this.W, (e.clientY - b.top) / b.height * this.H]; }; let last = null, start = null;
     r.addEventListener('keydown', e => { if (e.target !== r) return; const c = TASTEN[e.code]; if (c && !e.metaKey) { if (e.code === 'Tab') return; e.preventDefault(); if (!e.repeat) this.taste(c, true); } }); r.addEventListener('keyup', e => { const c = TASTEN[e.code]; if (c) this.taste(c, false); }); r.addEventListener('blur', () => { if (this.i) for (let k = 0; k < 400; k++) this.i[S.KEY + k] = 0; });
-    r.addEventListener('pointerdown', e => { if (e.target.closest('button,input') || !this.i) return; r.focus({ preventScroll: true }); const [x, y] = pos(e); this.i[S.MX] = x; this.i[S.MY] = y; const b = e.button === 2 ? 1 : 0; this.i[S.MB] |= 1 << b; last = [e.clientX, e.clientY]; start = last; if (this.lock && e.pointerType === 'mouse' && document.pointerLockElement !== r) { r.requestPointerLock?.(); } else if (this.lock && e.pointerType !== 'mouse') { /* Tippen zählt beim Loslassen */ } else this.i[S.CL + b]++; if (document.pointerLockElement !== r) { try { r.setPointerCapture(e.pointerId); } catch { } } if (this.d3 && !this.lock && !b) { const id = this.d3.treffer(x / this.W, y / this.H); this.i[S.HOVER] = id; if (id) this.ereignis(2, id); } });
+    r.addEventListener('pointerdown', e => { if (e.target.closest('button,input') || !this.i) return; r.focus({ preventScroll: true }); const [x, y] = pos(e); this.i[S.MX] = x; this.i[S.MY] = y; const b = e.button === 2 ? 1 : 0; this.i[S.MB] |= 1 << b; last = [e.clientX, e.clientY]; start = last; if (this.lock && e.pointerType === 'mouse' && document.pointerLockElement !== r) { r.requestPointerLock?.(); } else if (this.lock && e.pointerType !== 'mouse') { /* Tippen zählt beim Loslassen */ } else this.i[S.CL + b]++; if (document.pointerLockElement !== r) { try { r.setPointerCapture(e.pointerId); } catch { } } if (this.sb && b && !this.lock) this.sb.klick(x / this.W, y / this.H, true); if (this.d3 && !this.lock && !b) { if (this.sb) { this.sb.klick(x / this.W, y / this.H); } else { const id = this.d3.treffer(x / this.W, y / this.H); this.i[S.HOVER] = id; if (id) this.ereignis(2, id); } } });
     r.addEventListener('pointermove', e => { if (!this.i) return; if (document.pointerLockElement === r) { this.i[S.LX] += e.movementX; this.i[S.LY] += e.movementY; return; } const [x, y] = pos(e); this.i[S.MX] = Math.max(0, Math.min(this.W, x)); this.i[S.MY] = Math.max(0, Math.min(this.H, y)); if (last) { this.i[S.LX] += e.clientX - last[0]; this.i[S.LY] += e.clientY - last[1]; last = [e.clientX, e.clientY]; } else if (this.d3 && !this.lock && e.pointerType === 'mouse') { const t = performance.now(); if (t - (this.ht || 0) > 80) { this.ht = t; const id = this.d3.treffer(x / this.W, y / this.H); this.i[S.HOVER] = id; } } });
     const auf = e => { if (!this.i) return; this.i[S.MB] &= ~(1 << (e.button === 2 ? 1 : 0)); if (this.lock && e.pointerType !== 'mouse' && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 8) { this.i[S.CL]++; } last = null; }; r.addEventListener('pointerup', auf); r.addEventListener('pointercancel', auf);
     r.addEventListener('wheel', e => { if (!this.i || !(this.drei || this.d3)) return; e.preventDefault(); this.i[S.WHEEL] += Math.sign(e.deltaY) * 100; }, { passive: false }); r.addEventListener('contextmenu', e => { if (this.i) e.preventDefault(); });
