@@ -1,0 +1,737 @@
+# Ausgabe und Welt
+## print(...) | Schreibt Text oder Werte in die Ausgabe
+print("Hallo", 5, teil.Name)
+## warn(...) | Schreibt eine gelbe Warnung in die Ausgabe
+warn("Das Leben ist fast leer")
+## game:GetService(name) | Holt einen Dienst von Roblox, zum Beispiel für Spieler oder Licht
+local Lighting = game:GetService("Lighting")
+Lighting.ClockTime = 18
+## workspace | Alles, was in der 3D-Welt steht
+print(#workspace:GetChildren(), "Dinge in der Welt")
+## workspace.Gravity | Schwerkraft. Normal ist 196.2, wie auf dem Mond sind 32
+workspace.Gravity = 60
+## script.Parent | Das Ding, in dem das Skript liegt
+print(script.Parent.Name)
+## game.Loaded | Meldet sich, wenn alles geladen ist
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+print("fertig geladen")
+# Teile bauen
+## Instance.new(art) | Erschafft etwas Neues. Erst mit Parent erscheint es in der Welt
+local block = Instance.new("Part")
+block.Name = "Kiste"
+block.Size = Vector3.new(4, 4, 4)
+block.Position = Vector3.new(0, 10, 0)
+block.Parent = workspace
+## teil.Anchored | Verankert: Das Teil bleibt stehen und fällt nicht
+teil.Anchored = true
+## teil.CanCollide | Fest oder durchlässig. false heißt, man läuft hindurch
+teil.CanCollide = false
+## teil.CanTouch | Ob Touched ausgelöst wird
+teil.CanTouch = true
+## teil.Transparency | Durchsichtig von 0 (sichtbar) bis 1 (unsichtbar)
+teil.Transparency = 0.5
+## teil.Reflectance | Wie stark sich die Umgebung spiegelt, 0 bis 1
+teil.Reflectance = 0.4
+## teil.Material | Woraus das Teil ist
+teil.Material = Enum.Material.Neon
+## teil.Color | Farbe des Teils
+teil.Color = Color3.fromRGB(255, 80, 0)
+## teil.Shape | Form eines Parts: Block, Ball, Cylinder, Wedge
+teil.Shape = Enum.PartType.Ball
+## teil.Size | Größe in Studs als Vector3
+teil.Size = Vector3.new(6, 1, 6)
+## teil:Clone() | Macht eine Kopie. Danach Parent setzen
+local kopie = teil:Clone()
+kopie.Position += Vector3.new(0, 6, 0)
+kopie.Parent = workspace
+## teil:Destroy() | Entfernt etwas für immer
+teil:Destroy()
+## Debris:AddItem(ding, sekunden) | Räumt etwas nach einer Zeit von allein weg
+local Debris = game:GetService("Debris")
+Debris:AddItem(teil, 3)
+## teil:GetMass() | Wie schwer ein Teil ist
+print(teil:GetMass())
+## PhysicalProperties.new(dichte, reibung, prall) | Eigenes Gewicht, eigene Reibung und Sprungkraft
+teil.CustomPhysicalProperties = PhysicalProperties.new(0.5, 0.1, 1)
+# Suchen im Baum
+## workspace:FindFirstChild(name) | Sucht ein Kind. Gibt nil, wenn es fehlt
+local tor = workspace:FindFirstChild("Tor")
+if tor then
+	print("gefunden")
+end
+## workspace:WaitForChild(name) | Wartet, bis es das Kind gibt. Wichtig in LocalScripts
+local t = workspace:WaitForChild("Teil")
+print(t.Name)
+## ding:FindFirstChildOfClass(art) | Sucht nach der Art statt nach dem Namen
+local h = figur:FindFirstChildOfClass("Humanoid")
+print(h.Health)
+## ding:FindFirstAncestorOfClass(art) | Sucht nach oben im Baum, zum Beispiel das Model zu einem Treffer
+local modell = figur.Head:FindFirstAncestorOfClass("Model")
+print(modell.Name)
+## ding:GetChildren() | Liste aller direkten Kinder
+for _, kind in workspace:GetChildren() do
+	print(kind.Name, kind.ClassName)
+end
+## ding:GetDescendants() | Liste von allem darin, auch von Kindern der Kinder
+for _, d in figur:GetDescendants() do
+	if d:IsA("BasePart") then
+		d.Color = Color3.new(1, 0, 0)
+	end
+end
+## ding:IsA(art) | Prüft, ob etwas zu einer Art gehört. BasePart meint jedes Teil
+print(teil:IsA("BasePart"))
+## ding:IsDescendantOf(eltern) | Prüft, ob etwas irgendwo unter einem Ding liegt
+print(teil:IsDescendantOf(workspace))
+## ding:GetFullName() | Der ganze Weg bis zum Ding, gut zum Fehlersuchen
+print(teil:GetFullName())
+# Ereignisse
+## teil.Touched:Connect(funktion) | Läuft, wenn etwas das Teil berührt
+teil.Touched:Connect(function(treffer)
+	print(treffer.Name, "hat mich berührt")
+end)
+## teil.TouchEnded:Connect(funktion) | Läuft, wenn die Berührung endet
+teil.TouchEnded:Connect(function(treffer)
+	print(treffer.Name, "ist weg")
+end)
+## Entprellen (Debounce) | Verhindert, dass Touched viele Male schnell hintereinander zählt
+local bereit = true
+teil.Touched:Connect(function()
+	if not bereit then return end
+	bereit = false
+	print("nur einmal pro Sekunde")
+	task.wait(1)
+	bereit = true
+end)
+## ereignis:Once(funktion) | Läuft nur beim ersten Mal
+teil.Touched:Once(function()
+	print("zum ersten Mal berührt")
+end)
+## ereignis:Wait() | Hält das Skript an, bis das Ereignis kommt
+task.spawn(function()
+	local treffer = teil.Touched:Wait()
+	print(treffer.Name)
+end)
+## verbindung:Disconnect() | Beendet das Zuhören
+local verbindung = teil.Touched:Connect(function() end)
+verbindung:Disconnect()
+print(verbindung.Connected)
+## ding:GetPropertyChangedSignal(name) | Meldet, wenn sich eine Eigenschaft ändert
+teil:GetPropertyChangedSignal("Color"):Connect(function()
+	print("neue Farbe")
+end)
+teil.Color = Color3.new(0, 1, 0)
+## ding.ChildAdded | Meldet neue Kinder
+workspace.ChildAdded:Connect(function(kind)
+	print("neu:", kind.Name)
+end)
+Instance.new("Part").Parent = workspace
+# Warten und Zeit
+## task.wait(sekunden) | Pause. Gibt zurück, wie lange es wirklich war
+local dauer = task.wait(0.5)
+print(dauer)
+## task.spawn(funktion) | Startet etwas nebenbei, das eigene Skript läuft weiter
+task.spawn(function()
+	while true do
+		task.wait(1)
+	end
+end)
+print("läuft sofort weiter")
+## task.delay(sekunden, funktion) | Ruft eine Funktion später auf
+task.delay(0.3, function()
+	print("später")
+end)
+## task.cancel(faden) | Bricht etwas ab, das mit spawn oder delay gestartet wurde
+local faden = task.delay(5, function() print("nie") end)
+task.cancel(faden)
+## os.clock() | Genaue Uhr zum Messen und für Bewegungen
+local start = os.clock()
+task.wait(0.2)
+print(os.clock() - start)
+## os.date(format) | Datum und Uhrzeit als Text
+print(os.date("%d.%m.%Y %H:%M"))
+## RunService.Heartbeat | Läuft in jedem Bild, dt ist die Zeit seit dem letzten Bild
+local RunService = game:GetService("RunService")
+RunService.Heartbeat:Connect(function(dt)
+	teil.CFrame *= CFrame.Angles(0, dt, 0)
+end)
+##L RunService.RenderStepped | Wie Heartbeat, aber nur beim Spieler und vor dem Zeichnen
+local RunService = game:GetService("RunService")
+RunService.RenderStepped:Connect(function(dt)
+	workspace.CurrentCamera.FieldOfView = 70 + math.sin(os.clock()) * 5
+end)
+# Orte und Richtungen
+## Vector3.new(x, y, z) | Ein Punkt oder eine Richtung. Y zeigt nach oben
+local ort = Vector3.new(0, 5, 0)
+teil.Position = ort + Vector3.new(0, 2, 0)
+## vektor.Magnitude | Länge eines Vektors. So misst man Abstände
+local abstand = (teil.Position - teilB.Position).Magnitude
+print(abstand)
+## vektor.Unit | Dieselbe Richtung mit der Länge 1
+local richtung = (teilB.Position - teil.Position).Unit
+print(richtung)
+## vektor:Dot(anderer) | Wie sehr zwei Richtungen übereinstimmen: 1 gleich, 0 quer, -1 entgegen
+print(Vector3.xAxis:Dot(Vector3.yAxis))
+## vektor:Cross(anderer) | Richtung, die senkrecht auf beiden steht
+print(Vector3.xAxis:Cross(Vector3.yAxis))
+## vektor:Lerp(ziel, anteil) | Punkt auf dem Weg zum Ziel, 0.5 ist die Mitte
+teil.Position = teil.Position:Lerp(teilB.Position, 0.5)
+## CFrame.new(x, y, z) | Ort und Drehung zusammen
+teil.CFrame = CFrame.new(0, 10, 0)
+## CFrame.Angles(x, y, z) | Eine Drehung, Winkel mit math.rad umrechnen
+teil.CFrame *= CFrame.Angles(0, math.rad(45), 0)
+## CFrame.lookAt(von, nach) | Stellt etwas hin und dreht es zum Ziel
+teil.CFrame = CFrame.lookAt(teil.Position, teilB.Position)
+## cframe.LookVector | Richtung nach vorn. Dazu gibt es RightVector und UpVector
+teil.Position += teil.CFrame.LookVector * 5
+## cframe:ToWorldSpace(lokal) | Rechnet einen Ort relativ zum Teil in die Welt um
+local kopf = teil.CFrame:ToWorldSpace(CFrame.new(0, 3, 0))
+print(kopf.Position)
+## cframe:PointToObjectSpace(punkt) | Wo liegt ein Punkt, vom Teil aus gesehen?
+print(teil.CFrame:PointToObjectSpace(teilB.Position))
+## modell:PivotTo(cframe) | Versetzt ein ganzes Model
+figur:PivotTo(CFrame.new(0, 20, 0))
+## modell:GetPivot() | Ort und Drehung eines Models
+print(figur:GetPivot().Position)
+## modell:MoveTo(position) | Setzt ein Model an einen Ort
+figur:MoveTo(Vector3.new(10, 5, 0))
+## modell:ScaleTo(faktor) | Macht ein Model größer oder kleiner
+figur:ScaleTo(2)
+# Zahlen und Text
+## math.random(von, bis) | Zufallszahl
+print(math.random(1, 6))
+## Random.new() | Eigener Zufall, auch mit Kommazahlen
+local zufall = Random.new()
+print(zufall:NextNumber(0, 1), zufall:NextInteger(1, 10))
+## math.clamp(wert, min, max) | Hält einen Wert in Grenzen
+print(math.clamp(150, 0, 100))
+## math.floor(zahl) | Rundet ab. Dazu gibt es math.ceil und math.round
+print(math.floor(3.7), math.ceil(3.2), math.round(3.5))
+## math.sin(x) | Welle zwischen -1 und 1, gut für Schweben und Pulsieren
+teil.Position += Vector3.new(0, math.sin(os.clock()) * 2, 0)
+## math.rad(grad) | Grad in Bogenmaß
+print(math.rad(180), math.deg(math.pi))
+## math.noise(x, y) | Weicher Zufall, gut für Landschaften
+print(math.noise(0.5, 1.2))
+## tostring(wert) | Macht Text daraus. tonumber macht eine Zahl
+print(tostring(5) .. " Punkte", tonumber("12") + 1)
+## string.format(muster, ...) | Text mit Lücken füllen
+print(string.format("%s hat %d Punkte", "Mia", 12))
+## `Text {wert}` | Werte direkt in Text einsetzen, mit schrägen Strichen
+local punkte = 7
+print(`Du hast {punkte} Punkte`)
+## string.split(text, trenner) | Zerlegt Text in eine Liste
+for _, wort in string.split("rot,gelb,blau", ",") do
+	print(wort)
+end
+## string.sub(text, von, bis) | Ein Stück aus einem Text
+print(string.sub("Roblox", 1, 3))
+## string.upper(text) | Großbuchstaben. string.lower macht klein
+print(string.upper("los"))
+## string.find(text, muster) | Sucht in einem Text, gibt die Stelle zurück
+print(string.find("Schatzkiste", "kiste"))
+# Tabellen
+## { ... } | Liste mit mehreren Werten. Der erste hat die Nummer 1
+local farben = { "rot", "gelb", "blau" }
+print(farben[1], #farben)
+## { name = wert } | Tabelle mit Namen statt Nummern
+local held = { name = "Mia", leben = 100 }
+held.leben -= 20
+print(held.name, held.leben)
+## table.insert(liste, wert) | Hängt etwas an
+local taschen = {}
+table.insert(taschen, "Schwert")
+print(#taschen)
+## table.remove(liste, nummer) | Nimmt etwas heraus und gibt es zurück
+local karten = { "A", "B", "C" }
+print(table.remove(karten, 1))
+## table.find(liste, wert) | Sucht einen Wert, gibt die Nummer
+print(table.find({ "a", "b" }, "b"))
+## table.sort(liste, vergleich) | Sortiert
+local werte = { 3, 9, 1 }
+table.sort(werte, function(a, b) return a > b end)
+print(werte[1])
+## table.concat(liste, trenner) | Macht einen Text aus einer Liste
+print(table.concat({ "a", "b", "c" }, ", "))
+## for i, wert in liste do | Geht alle Einträge durch
+for i, wert in { "eins", "zwei" } do
+	print(i, wert)
+end
+## table.clone(tabelle) | Kopiert eine Tabelle
+local kopie = table.clone({ 1, 2 })
+print(#kopie)
+# Farben und Größen
+## Color3.fromRGB(r, g, b) | Farbe aus Zahlen von 0 bis 255
+teil.Color = Color3.fromRGB(35, 82, 232)
+## Color3.fromHSV(ton, kraft, helligkeit) | Farbe aus dem Farbkreis, gut für Regenbogen
+teil.Color = Color3.fromHSV(os.clock() % 1, 1, 1)
+## farbe:Lerp(ziel, anteil) | Mischt zwei Farben
+teil.Color = teil.Color:Lerp(Color3.new(1, 1, 1), 0.5)
+## BrickColor.new(name) | Feste Farben mit Namen
+teil.BrickColor = BrickColor.new("Bright red")
+## UDim2.fromScale(x, y) | Größe oder Ort auf dem Bildschirm, 1 ist die ganze Breite
+print(UDim2.fromScale(0.5, 0.5))
+## NumberRange.new(min, max) | Bereich, aus dem zufällig gewählt wird, für Partikel
+print(NumberRange.new(1, 3).Max)
+## ColorSequence.new(a, b) | Farbverlauf, für Partikel und Spuren
+local v = ColorSequence.new(Color3.new(1, 1, 0), Color3.new(1, 0, 0))
+print(#v.Keypoints)
+# Figur und Spieler
+## Players.PlayerAdded | Läuft, wenn jemand ins Spiel kommt
+local Players = game:GetService("Players")
+Players.PlayerAdded:Connect(function(spieler)
+	print(spieler.Name, "ist da")
+end)
+## Players:GetPlayerFromCharacter(figur) | Welcher Spieler gehört zu dieser Figur?
+local Players = game:GetService("Players")
+print(Players:GetPlayerFromCharacter(figur))
+## spieler.CharacterAdded | Läuft bei jeder neuen Figur, auch nach dem Umfallen
+spieler.CharacterAdded:Connect(function(neu)
+	print("neue Figur:", neu.Name)
+end)
+##L Players.LocalPlayer | Der Spieler an diesem Gerät, nur im LocalScript
+local ich = game:GetService("Players").LocalPlayer
+print(ich.Name)
+## humanoid.Health | Leben der Figur, bei 0 fällt sie um
+humanoid.Health -= 25
+## humanoid:TakeDamage(schaden) | Schaden, aber nicht mit Schutzschild
+humanoid:TakeDamage(10)
+## humanoid.WalkSpeed | Lauftempo, normal ist 16
+humanoid.WalkSpeed = 40
+## humanoid.JumpHeight | Sprunghöhe in Studs, normal ist 7.2
+humanoid.UseJumpPower = false
+humanoid.JumpHeight = 20
+## humanoid.Died | Läuft, wenn die Figur umfällt
+humanoid.Died:Connect(function()
+	print("Autsch")
+end)
+## humanoid:MoveTo(ort) | Figur läuft zu einem Ort
+humanoid:MoveTo(teil.Position)
+humanoid.MoveToFinished:Once(function(da)
+	print(da)
+end)
+## humanoid:ChangeState(zustand) | Zwingt die Figur zu etwas, zum Beispiel springen
+humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+## humanoid:GetState() | Was die Figur gerade tut
+print(humanoid:GetState())
+## leaderstats | Punkteliste oben rechts. Der Ordner muss genau so heißen
+local stats = Instance.new("Folder")
+stats.Name = "leaderstats"
+stats.Parent = spieler
+local muenzen = Instance.new("IntValue")
+muenzen.Name = "Münzen"
+muenzen.Parent = stats
+muenzen.Value += 5
+## Teams | Gruppen mit eigener Farbe
+local team = Instance.new("Team")
+team.Name = "Rot"
+team.TeamColor = BrickColor.new("Bright red")
+team.Parent = game:GetService("Teams")
+spieler.Team = team
+# Bewegung mit Tween
+## TweenService:Create(ding, info, ziel) | Ändert Eigenschaften weich über die Zeit
+local TweenService = game:GetService("TweenService")
+local info = TweenInfo.new(2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+TweenService:Create(teil, info, { Position = teil.Position + Vector3.new(0, 10, 0) }):Play()
+## TweenInfo.new(dauer, stil, richtung, wdh, zurück) | Wie der Tween läuft. -1 wiederholt endlos
+local info = TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+print(info.Time)
+## tween.Completed | Läuft, wenn der Tween fertig ist
+local t = game:GetService("TweenService"):Create(teil, TweenInfo.new(0.3), { Transparency = 1 })
+t.Completed:Once(function() print("fertig") end)
+t:Play()
+# Physik
+## teil:ApplyImpulse(vektor) | Ein Stoß. Mit GetMass() wirkt er bei jedem Gewicht gleich
+teil.Anchored = false
+teil:ApplyImpulse(Vector3.new(0, 80, 0) * teil:GetMass())
+## teil:ApplyAngularImpulse(vektor) | Ein Stoß, der dreht
+teil.Anchored = false
+teil:ApplyAngularImpulse(Vector3.new(0, 500, 0))
+## teil.AssemblyLinearVelocity | Tempo, direkt lesen und setzen
+teil.Anchored = false
+teil.AssemblyLinearVelocity = Vector3.new(0, 60, 0)
+## teil.AssemblyAngularVelocity | Drehtempo in Bogenmaß je Sekunde
+teil.Anchored = false
+teil.AssemblyAngularVelocity = Vector3.new(0, 10, 0)
+## Förderband | Verankertes Teil mit Tempo schiebt alles, was darauf steht
+teil.Anchored = true
+teil.AssemblyLinearVelocity = Vector3.new(20, 0, 0)
+## Attachment | Ein Punkt an einem Teil. Gelenke und Effekte halten sich daran fest
+local a0 = Instance.new("Attachment")
+a0.Position = Vector3.new(0, 1, 0)
+a0.Parent = teil
+print(a0.WorldPosition)
+## HingeConstraint | Scharnier: Tür, Rad, Klappe. Braucht zwei Attachments
+local a0, a1 = Instance.new("Attachment", teil), Instance.new("Attachment", teilB)
+local gelenk = Instance.new("HingeConstraint")
+gelenk.Attachment0, gelenk.Attachment1 = a0, a1
+gelenk.ActuatorType = Enum.ActuatorType.Motor
+gelenk.AngularVelocity = 5
+gelenk.MotorMaxTorque = 100000
+gelenk.Parent = teil
+## RopeConstraint | Seil zwischen zwei Punkten
+local seil = Instance.new("RopeConstraint")
+seil.Attachment0 = Instance.new("Attachment", teil)
+seil.Attachment1 = Instance.new("Attachment", teilB)
+seil.Length = 12
+seil.Visible = true
+seil.Parent = teil
+## SpringConstraint | Feder zwischen zwei Punkten
+local feder = Instance.new("SpringConstraint")
+feder.Attachment0 = Instance.new("Attachment", teil)
+feder.Attachment1 = Instance.new("Attachment", teilB)
+feder.Stiffness, feder.Damping, feder.FreeLength = 800, 20, 6
+feder.Visible = true
+feder.Parent = teil
+## PrismaticConstraint | Schiene: Schiebetür oder Aufzug
+local s = Instance.new("PrismaticConstraint")
+s.Attachment0, s.Attachment1 = Instance.new("Attachment", teil), Instance.new("Attachment", teilB)
+s.ActuatorType = Enum.ActuatorType.Servo
+s.TargetPosition, s.Speed, s.ServoMaxForce = 8, 6, 100000
+s.Parent = teil
+## BallSocketConstraint | Kugelgelenk, dreht in alle Richtungen
+local k = Instance.new("BallSocketConstraint")
+k.Attachment0, k.Attachment1 = Instance.new("Attachment", teil), Instance.new("Attachment", teilB)
+k.Parent = teil
+## WeldConstraint | Klebt zwei Teile zusammen
+local kleber = Instance.new("WeldConstraint")
+kleber.Part0, kleber.Part1 = teil, teilB
+kleber.Parent = teil
+## NoCollisionConstraint | Zwei Teile gehen durcheinander hindurch
+local frei = Instance.new("NoCollisionConstraint")
+frei.Part0, frei.Part1 = teil, teilB
+frei.Parent = teil
+## VectorForce | Dauerhafte Kraft, zum Beispiel für Raketen
+teil.Anchored = false
+local kraft = Instance.new("VectorForce")
+kraft.Attachment0 = Instance.new("Attachment", teil)
+kraft.Force = Vector3.new(0, teil:GetMass() * workspace.Gravity * 1.2, 0)
+kraft.RelativeTo = Enum.ActuatorRelativeTo.World
+kraft.Parent = teil
+## LinearVelocity | Hält ein Tempo, egal wie schwer das Teil ist
+teil.Anchored = false
+local lv = Instance.new("LinearVelocity")
+lv.Attachment0 = Instance.new("Attachment", teil)
+lv.VectorVelocity = Vector3.new(10, 0, 0)
+lv.MaxForce = math.huge
+lv.Parent = teil
+## AngularVelocity | Hält ein Drehtempo
+teil.Anchored = false
+local av = Instance.new("AngularVelocity")
+av.Attachment0 = Instance.new("Attachment", teil)
+av.AngularVelocity = Vector3.new(0, 6, 0)
+av.MaxTorque = math.huge
+av.Parent = teil
+## AlignPosition | Zieht ein Teil weich an einen Ort
+teil.Anchored = false
+local ap = Instance.new("AlignPosition")
+ap.Mode = Enum.PositionAlignmentMode.OneAttachment
+ap.Attachment0 = Instance.new("Attachment", teil)
+ap.Position = Vector3.new(0, 15, 0)
+ap.Parent = teil
+## AlignOrientation | Dreht ein Teil weich in eine Richtung, hält es aufrecht
+teil.Anchored = false
+local ao = Instance.new("AlignOrientation")
+ao.Mode = Enum.OrientationAlignmentMode.OneAttachment
+ao.Attachment0 = Instance.new("Attachment", teil)
+ao.CFrame = CFrame.new()
+ao.Parent = teil
+## Explosion | Druckwelle mit Feuerball
+local e = Instance.new("Explosion")
+e.Position = teil.Position
+e.BlastRadius, e.BlastPressure = 12, 200000
+e.Parent = workspace
+## PhysicsService | Gruppen, die sich gegenseitig durchlassen
+local PhysicsService = game:GetService("PhysicsService")
+PhysicsService:RegisterCollisionGroup("Geister")
+PhysicsService:CollisionGroupSetCollidable("Geister", "Default", false)
+teil.CollisionGroup = "Geister"
+# Strahlen und Suchen im Raum
+## workspace:Raycast(start, richtung) | Schießt einen Strahl und sagt, was er trifft
+local treffer = workspace:Raycast(Vector3.new(0, 50, 0), Vector3.new(0, -100, 0))
+if treffer then
+	print(treffer.Instance.Name, treffer.Position, treffer.Normal)
+end
+## RaycastParams.new() | Regeln für den Strahl, zum Beispiel wen er nicht trifft
+local regeln = RaycastParams.new()
+regeln.FilterType = Enum.RaycastFilterType.Exclude
+regeln.FilterDescendantsInstances = { figur }
+print(workspace:Raycast(figur.Head.Position, Vector3.new(0, -20, 0), regeln))
+## workspace:Spherecast(start, radius, richtung) | Wie ein Strahl, aber dick wie eine Kugel
+print(workspace:Spherecast(Vector3.new(0, 30, 0), 2, Vector3.new(0, -60, 0)))
+## workspace:GetPartBoundsInRadius(ort, radius) | Alle Teile im Umkreis
+for _, t in workspace:GetPartBoundsInRadius(teil.Position, 10) do
+	print(t.Name)
+end
+## workspace:GetPartBoundsInBox(cframe, größe) | Alle Teile in einem Kasten
+print(#workspace:GetPartBoundsInBox(teil.CFrame, Vector3.new(8, 8, 8)))
+## workspace:GetPartsInPart(teil) | Was steckt in diesem Teil?
+print(#workspace:GetPartsInPart(teil))
+# Bedienen und Klicken
+## ClickDetector | Macht ein Teil anklickbar
+local cd = Instance.new("ClickDetector")
+cd.MaxActivationDistance = 30
+cd.Parent = teil
+cd.MouseClick:Connect(function(wer)
+	print(wer.Name, "hat geklickt")
+end)
+## ProximityPrompt | Hinweis mit Taste, wenn man nah dran ist
+local hinweis = Instance.new("ProximityPrompt")
+hinweis.ActionText = "Öffnen"
+hinweis.HoldDuration = 0.5
+hinweis.Parent = teil
+hinweis.Triggered:Connect(function(wer)
+	print(wer.Name, "öffnet")
+end)
+##L UserInputService.InputBegan | Tasten, Maus und Finger
+local UserInputService = game:GetService("UserInputService")
+UserInputService.InputBegan:Connect(function(eingabe, getippt)
+	if getippt then return end
+	if eingabe.KeyCode == Enum.KeyCode.E then
+		print("E gedrückt")
+	end
+end)
+##L UserInputService:IsKeyDown(taste) | Ist die Taste gerade gedrückt?
+local UserInputService = game:GetService("UserInputService")
+print(UserInputService:IsKeyDown(Enum.KeyCode.LeftShift))
+##L ContextActionService:BindAction(...) | Verbindet eine Aktion mit Tasten und einem Knopf am Handy
+local ContextActionService = game:GetService("ContextActionService")
+ContextActionService:BindAction("Rennen", function(_, zustand)
+	humanoid.WalkSpeed = zustand == Enum.UserInputState.Begin and 32 or 16
+end, true, Enum.KeyCode.LeftShift)
+##L spieler:GetMouse() | Maus mit Hit und Target
+local maus = game:GetService("Players").LocalPlayer:GetMouse()
+maus.Button1Down:Connect(function()
+	print(maus.Target)
+end)
+## Tool | Werkzeug, das man in der Hand hält
+local werkzeug = Instance.new("Tool")
+werkzeug.Name = "Schwert"
+local griff = Instance.new("Part")
+griff.Name, griff.Size = "Handle", Vector3.new(0.4, 4, 0.8)
+griff.Parent = werkzeug
+werkzeug.Activated:Connect(function() print("Schlag") end)
+werkzeug.Parent = spieler.Backpack
+# Bildschirm (GUI)
+##L ScreenGui | Alles, was auf dem Bildschirm liegt, gehört in eine ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Parent = game:GetService("Players").LocalPlayer.PlayerGui
+local text = Instance.new("TextLabel")
+text.Size = UDim2.fromScale(0.3, 0.1)
+text.Position = UDim2.fromScale(0.35, 0.05)
+text.Text = "Los geht’s"
+text.TextScaled = true
+text.Parent = gui
+##L TextButton.Activated | Läuft bei Klick oder Antippen
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local knopf = Instance.new("TextButton")
+knopf.Size, knopf.Text = UDim2.fromOffset(200, 60), "Drück mich"
+knopf.Parent = gui
+knopf.Activated:Connect(function()
+	knopf.Text = "Danke"
+end)
+##L UICorner | Runde Ecken. Dazu gibt es UIStroke, UIGradient, UIListLayout
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local f = Instance.new("Frame", gui)
+f.Size = UDim2.fromOffset(200, 100)
+local ecke = Instance.new("UICorner", f)
+ecke.CornerRadius = UDim.new(0, 16)
+##L TextBox.FocusLost | Läuft, wenn man fertig getippt hat
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local feld = Instance.new("TextBox", gui)
+feld.Size, feld.PlaceholderText = UDim2.fromOffset(240, 50), "Dein Name"
+feld.FocusLost:Connect(function(enter)
+	print(feld.Text, enter)
+end)
+## BillboardGui | Schild, das über einem Teil schwebt
+local schild = Instance.new("BillboardGui")
+schild.Size, schild.StudsOffset = UDim2.fromOffset(160, 40), Vector3.new(0, 4, 0)
+schild.Parent = teil
+local t = Instance.new("TextLabel", schild)
+t.Size, t.Text = UDim2.fromScale(1, 1), "Händler"
+## SurfaceGui | Schrift und Bilder auf einer Fläche
+local tafel = Instance.new("SurfaceGui")
+tafel.Face = Enum.NormalId.Front
+tafel.Parent = teil
+local t = Instance.new("TextLabel", tafel)
+t.Size, t.Text, t.TextScaled = UDim2.fromScale(1, 1), "Eingang", true
+# Licht, Effekte, Ton
+## Lighting.ClockTime | Uhrzeit von 0 bis 24
+game:GetService("Lighting").ClockTime = 6.5
+## PointLight | Licht in alle Richtungen. SpotLight leuchtet als Kegel
+local licht = Instance.new("PointLight")
+licht.Range, licht.Brightness = 30, 3
+licht.Color = Color3.fromRGB(255, 200, 120)
+licht.Parent = teil
+## ParticleEmitter | Teilchen: Funken, Blätter, Magie
+local p = Instance.new("ParticleEmitter")
+p.Rate = 40
+p.Lifetime = NumberRange.new(1, 2)
+p.Speed = NumberRange.new(4, 8)
+p.Color = ColorSequence.new(Color3.new(1, 0.8, 0.2), Color3.new(1, 0.1, 0))
+p.Parent = teil
+## emitter:Emit(anzahl) | Stößt sofort viele Teilchen aus
+local p = Instance.new("ParticleEmitter")
+p.Enabled = false
+p.Parent = teil
+p:Emit(50)
+## Trail | Leuchtspur hinter etwas Bewegtem
+local spur = Instance.new("Trail")
+spur.Attachment0 = Instance.new("Attachment", teil)
+spur.Attachment1 = Instance.new("Attachment", teil)
+spur.Attachment1.Position = Vector3.new(0, 2, 0)
+spur.Lifetime = 0.6
+spur.Parent = teil
+## Beam | Leuchtband zwischen zwei Punkten
+local strahl = Instance.new("Beam")
+strahl.Attachment0 = Instance.new("Attachment", teil)
+strahl.Attachment1 = Instance.new("Attachment", teilB)
+strahl.Width0, strahl.Width1 = 0.5, 0.5
+strahl.FaceCamera = true
+strahl.Parent = teil
+## Highlight | Leuchtender Umriss
+local rand = Instance.new("Highlight")
+rand.FillTransparency = 0.7
+rand.OutlineColor = Color3.new(1, 1, 0)
+rand.Parent = teil
+## Sound | Ton abspielen. In echtem Roblox steht hier eine rbxassetid
+local ton = Instance.new("Sound")
+ton.SoundId = "klang://muenze"
+ton.Volume = 0.8
+ton.Parent = teil
+ton:Play()
+## BlurEffect | Bild unscharf, zum Beispiel im Menü
+local unscharf = Instance.new("BlurEffect")
+unscharf.Size = 12
+unscharf.Parent = game:GetService("Lighting")
+## Atmosphere | Dunst in der Ferne
+local luft = Instance.new("Atmosphere")
+luft.Density = 0.4
+luft.Color = Color3.fromRGB(200, 210, 230)
+luft.Parent = game:GetService("Lighting")
+# Kamera
+##L camera.CameraType = Scriptable | Kamera selbst steuern
+local kamera = workspace.CurrentCamera
+kamera.CameraType = Enum.CameraType.Scriptable
+kamera.CFrame = CFrame.lookAt(Vector3.new(0, 30, 40), Vector3.new(0, 0, 0))
+##L camera.FieldOfView | Blickwinkel, normal ist 70. Klein heißt Zoom
+workspace.CurrentCamera.FieldOfView = 40
+##L camera:WorldToViewportPoint(ort) | Wo auf dem Bildschirm liegt ein Punkt?
+local punkt, sichtbar = workspace.CurrentCamera:WorldToViewportPoint(teil.Position)
+print(punkt, sichtbar)
+# Server und Spieler
+## RemoteEvent | Nachricht zwischen Spieler und Server
+local ruf = Instance.new("RemoteEvent")
+ruf.Name = "Kaufen"
+ruf.Parent = game:GetService("ReplicatedStorage")
+ruf.OnServerEvent:Connect(function(wer, ware)
+	print(wer.Name, "will", ware)
+end)
+##L RemoteEvent:FireServer(...) | Schickt etwas vom Spieler zum Server
+local ruf = Instance.new("RemoteEvent", game:GetService("ReplicatedStorage"))
+ruf:FireServer("Schwert")
+## RemoteEvent:FireClient(spieler, ...) | Schickt etwas vom Server zu einem Spieler
+local ruf = Instance.new("RemoteEvent", game:GetService("ReplicatedStorage"))
+ruf:FireClient(spieler, "Willkommen")
+## RemoteFunction | Frage mit Antwort
+local frage = Instance.new("RemoteFunction", game:GetService("ReplicatedStorage"))
+frage.OnServerInvoke = function(wer, ware)
+	return ware == "Apfel" and 5 or 100
+end
+## BindableEvent | Eigene Ereignisse zwischen Skripten auf derselben Seite
+local glocke = Instance.new("BindableEvent")
+glocke.Event:Connect(function(text) print(text) end)
+glocke:Fire("Ding dong")
+## DataStoreService | Speichert Werte für das nächste Mal
+local DataStoreService = game:GetService("DataStoreService")
+local speicher = DataStoreService:GetDataStore("Punkte")
+local ok, fehler = pcall(function()
+	speicher:SetAsync("spieler_" .. spieler.UserId, 120)
+end)
+print(ok, speicher:GetAsync("spieler_" .. spieler.UserId))
+## require(modul) | Lädt ein ModuleScript und gibt zurück, was es liefert
+-- im ModuleScript steht am Ende: return Werte
+local modul = game:GetService("ReplicatedStorage"):FindFirstChildOfClass("ModuleScript")
+if modul then
+	local Werte = require(modul)
+	print(Werte)
+end
+# Ordnen und Merken
+## ding:SetAttribute(name, wert) | Hängt einen eigenen Wert an ein Ding
+teil:SetAttribute("Preis", 50)
+print(teil:GetAttribute("Preis"))
+## ding:GetAttributeChangedSignal(name) | Meldet, wenn sich der Wert ändert
+teil:GetAttributeChangedSignal("Preis"):Connect(function()
+	print("neuer Preis", teil:GetAttribute("Preis"))
+end)
+teil:SetAttribute("Preis", 80)
+## CollectionService:GetTagged(tag) | Alle Dinge mit einem Etikett
+local CollectionService = game:GetService("CollectionService")
+teil:AddTag("Muenze")
+for _, m in CollectionService:GetTagged("Muenze") do
+	print(m.Name)
+end
+## CollectionService:GetInstanceAddedSignal(tag) | Meldet neue Dinge mit dem Etikett
+local CollectionService = game:GetService("CollectionService")
+CollectionService:GetInstanceAddedSignal("Lava"):Connect(function(ding)
+	ding.Color = Color3.new(1, 0.3, 0)
+end)
+teil:AddTag("Lava")
+## IntValue | Ein Wert als Ding im Baum. Es gibt auch StringValue, BoolValue, NumberValue
+local wert = Instance.new("IntValue")
+wert.Name, wert.Value = "Runde", 1
+wert.Changed:Connect(function(neu) print("Runde", neu) end)
+wert.Parent = workspace
+wert.Value = 2
+# Gegner und Wege
+## PathfindingService:CreatePath() | Findet einen Weg um Hindernisse
+local PathfindingService = game:GetService("PathfindingService")
+local weg = PathfindingService:CreatePath()
+weg:ComputeAsync(figur.HumanoidRootPart.Position, teilB.Position)
+if weg.Status == Enum.PathStatus.Success then
+	print(#weg:GetWaypoints(), "Wegpunkte")
+end
+## Nächsten Spieler finden | Typisch für Gegner
+local ziel, nah = nil, 60
+for _, p in game:GetService("Players"):GetPlayers() do
+	local w = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if w and (w.Position - teil.Position).Magnitude < nah then
+		ziel, nah = w, (w.Position - teil.Position).Magnitude
+	end
+end
+print(ziel)
+## teil:SetNetworkOwner(spieler) | Wer die Physik eines Teils berechnet, nil ist der Server
+teil.Anchored = false
+teil:SetNetworkOwner(nil)
+# Gelände
+## workspace.Terrain:FillBall(ort, radius, material) | Kugel aus Gelände
+workspace.Terrain:FillBall(Vector3.new(30, 0, 0), 12, Enum.Material.Grass)
+## workspace.Terrain:FillBlock(cframe, größe, material) | Kasten aus Gelände, auch Wasser
+workspace.Terrain:FillBlock(CFrame.new(0, -4, 40), Vector3.new(40, 8, 40), Enum.Material.Water)
+## workspace.Terrain:Clear() | Entfernt das ganze Gelände
+workspace.Terrain:Clear()
+# Fehler und eigene Klassen
+## pcall(funktion) | Versucht etwas. Bei einem Fehler läuft das Skript weiter
+local ok, fehler = pcall(function()
+	error("Absicht")
+end)
+print(ok, fehler)
+## assert(bedingung, text) | Bricht mit einer Meldung ab, wenn etwas nicht stimmt
+assert(teil, "Teil fehlt")
+## setmetatable(tabelle, meta) | Grundlage für eigene Klassen
+local Hund = {}
+Hund.__index = Hund
+function Hund.neu(name)
+	return setmetatable({ name = name }, Hund)
+end
+function Hund:bellen()
+	print(self.name .. ": Wuff")
+end
+Hund.neu("Bello"):bellen()
+## type Name = {...} | Beschreibt, wie eine Tabelle aussieht
+type Held = { name: string, leben: number }
+local h: Held = { name = "Mia", leben = 100 }
+print(h.name)
+## typeof(wert) | Art eines Wertes, kennt auch Vector3 und Instance
+print(typeof(teil), typeof(teil.Position), type(5))

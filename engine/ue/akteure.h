@@ -33,7 +33,7 @@ public:
 };
 template <class T> T* Cast(const TWeakObjectPtr<T>& o) { return o.Get(); }
 class AInfo : public AActor { public: AInfo(); KL_KLASSE(AInfo, AActor) };
-class AStaticMeshActor : public AActor { public: UStaticMeshComponent* StaticMeshComponent; AStaticMeshActor(); KL_KLASSE(AStaticMeshActor, AActor) };
+class AStaticMeshActor : public AActor { public: UStaticMeshComponent* StaticMeshComponent; AStaticMeshActor(); void SetMobility(EComponentMobility::Type m) { StaticMeshComponent->SetMobility(m); } KL_KLASSE(AStaticMeshActor, AActor) };
 class APlayerStart : public AActor { public: FName PlayerStartTag; APlayerStart(); KL_KLASSE(APlayerStart, AActor) };
 #define KL_AKTEUR(N, K, F, V) class N : public V { public: K* F; N() { F = CreateDefaultSubobject<K>(#F); RootComponent = F; } KL_KLASSE(N, V) };
 class ALight : public AActor { public: ULightComponent* GetLightComponent() const { return FindComponentByClass<ULightComponent>(); } void SetBrightness(float b) { if (auto l = GetLightComponent()) l->SetIntensity(b); } void SetLightColor(FLinearColor c) { if (auto l = GetLightComponent()) l->SetLightColor(c); } void SetEnabled(bool b) { if (auto l = GetLightComponent()) l->SetVisibility(b); } void ToggleEnabled() { if (auto l = GetLightComponent()) l->ToggleVisibility(); } KL_KLASSE(ALight, AActor) };

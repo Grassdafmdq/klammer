@@ -1,0 +1,787 @@
+# Ausgabe
+## UE_LOG(Kategorie, Stufe, Text, ...) | Schreibt in das Output Log. %d Zahl, %f Kommazahl, %s Text
+UE_LOG(LogTemp, Display, TEXT("Punkte: %d, Zeit: %.1f"), 5, 2.5f);
+UE_LOG(LogTemp, Warning, TEXT("Leben fast leer"));
+## *Text bei %s | FString braucht bei %s einen Stern davor
+FString Wer = GetName();
+UE_LOG(LogTemp, Display, TEXT("Ich bin %s"), *Wer);
+## GEngine->AddOnScreenDebugMessage(Key, Zeit, Farbe, Text) | Schreibt direkt ins Bild
+GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Yellow, TEXT("Hallo Welt"));
+## DrawDebugLine(Welt, Von, Nach, Farbe) | Zeichnet eine Hilfslinie, gut zum Verstehen
+const FVector A = GetActorLocation();
+DrawDebugLine(GetWorld(), A, A + FVector(0.f, 0.f, 300.f), FColor::Green, false, 5.f, 0, 4.f);
+## DrawDebugSphere(Welt, Ort, Radius, Segmente, Farbe) | Zeichnet eine Hilfskugel
+DrawDebugSphere(GetWorld(), GetActorLocation(), 150.f, 16, FColor::Red, false, 5.f);
+# Aufbau einer Klasse
+##K UCLASS() class AName : public AActor | Eigene Klasse. Actor-Namen beginnen mit A
+UCLASS()
+class AMeinDing : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        UE_LOG(LogTemp, Display, TEXT("Ich bin da"));
+    }
+};
+##K Konstruktor | Läuft beim Erschaffen. Hier entstehen Bauteile und Startwerte
+UCLASS()
+class ALampe : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ALampe()
+    {
+        PrimaryActorTick.bCanEverTick = true;
+        Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+        RootComponent = Mesh;
+        Licht = CreateDefaultSubobject<UPointLightComponent>(TEXT("Licht"));
+        Licht->SetupAttachment(RootComponent);
+    }
+
+    UPROPERTY(VisibleAnywhere)
+    UStaticMeshComponent* Mesh;
+
+    UPROPERTY(VisibleAnywhere)
+    UPointLightComponent* Licht;
+};
+##K BeginPlay() | Läuft einmal, wenn das Spiel startet
+UCLASS()
+class AStarter : public AActor
+{
+    GENERATED_BODY()
+
+protected:
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        SetActorScale3D(FVector(2.f));
+    }
+};
+##K Tick(float DeltaTime) | Läuft in jedem Bild. Im Konstruktor einschalten
+UCLASS()
+class ADreher : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ADreher() { PrimaryActorTick.bCanEverTick = true; }
+
+    virtual void Tick(float DeltaTime) override
+    {
+        Super::Tick(DeltaTime);
+        AddActorLocalRotation(FRotator(0.f, 90.f * DeltaTime, 0.f));
+    }
+};
+##K UPROPERTY(EditAnywhere) | Wert, den man rechts unter Details einstellen kann
+UCLASS()
+class AFeind : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, Category = "Feind", meta = (ClampMin = "0", ClampMax = "500"))
+    float Leben = 100.f;
+
+    UPROPERTY(EditAnywhere, Category = "Feind")
+    FLinearColor Farbe = FLinearColor::Red;
+};
+##K UFUNCTION() | Nötig für Funktionen, die Unreal selbst aufrufen soll, zum Beispiel bei Ereignissen
+UCLASS()
+class AZone : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AZone()
+    {
+        Kasten = CreateDefaultSubobject<UBoxComponent>(TEXT("Kasten"));
+        RootComponent = Kasten;
+        Kasten->SetBoxExtent(FVector(200.f));
+        Kasten->OnComponentBeginOverlap.AddDynamic(this, &AZone::Rein);
+    }
+
+    UPROPERTY(VisibleAnywhere)
+    UBoxComponent* Kasten;
+
+    UFUNCTION()
+    void Rein(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+    {
+        UE_LOG(LogTemp, Display, TEXT("%s ist drin"), *OtherActor->GetName());
+    }
+};
+##K USTRUCT() | Eigenes Paket aus mehreren Werten. Namen beginnen mit F
+USTRUCT()
+struct FGegenstand
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere)
+    FString Name = TEXT("Schwert");
+
+    UPROPERTY(EditAnywhere)
+    int32 Preis = 50;
+};
+##K UENUM() | Eigene Auswahlliste
+UENUM(BlueprintType)
+enum class EZustand : uint8
+{
+    Ruhe,
+    Suchen,
+    Jagen
+};
+##K UINTERFACE() | Fähigkeit, die mehrere Klassen haben können, zum Beispiel „benutzbar“
+UINTERFACE()
+class UBenutzbar : public UInterface
+{
+    GENERATED_BODY()
+};
+class IBenutzbar
+{
+    GENERATED_BODY()
+
+public:
+    virtual void Benutze(AActor* Wer) = 0;
+};
+##K UActorComponent | Bauteil, das man an viele Actors hängen kann
+UCLASS()
+class ULebenTeil : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere)
+    float Leben = 100.f;
+
+    void Schaden(float Wie)
+    {
+        Leben = FMath::Max(0.f, Leben - Wie);
+        if (Leben <= 0.f)
+        {
+            GetOwner()->Destroy();
+        }
+    }
+};
+##K DECLARE_DYNAMIC_MULTICAST_DELEGATE | Eigenes Ereignis, bei dem sich andere anmelden
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FPunkteNeu, int32, Punkte);
+UCLASS()
+class AZaehler : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(BlueprintAssignable)
+    FPunkteNeu BeiPunkten;
+
+    int32 Punkte = 0;
+
+    void Plus()
+    {
+        Punkte++;
+        BeiPunkten.Broadcast(Punkte);
+    }
+};
+# Ort und Drehung
+## GetActorLocation() | Wo der Actor steht, in Zentimetern
+const FVector Ort = GetActorLocation();
+UE_LOG(LogTemp, Display, TEXT("%s"), *Ort.ToString());
+## SetActorLocation(FVector) | Setzt den Actor an einen Ort. Z ist oben
+SetActorLocation(FVector(0.f, 0.f, 300.f));
+## AddActorWorldOffset(FVector) | Verschiebt den Actor in der Welt
+AddActorWorldOffset(FVector(0.f, 100.f, 0.f) * DeltaTime);
+## AddActorLocalOffset(FVector) | Verschiebt nach der eigenen Drehung, X ist vorn
+AddActorLocalOffset(FVector(200.f * DeltaTime, 0.f, 0.f));
+## SetActorRotation(FRotator) | Drehung: Pitch nicken, Yaw drehen, Roll kippen
+SetActorRotation(FRotator(0.f, 45.f, 0.f));
+## AddActorLocalRotation(FRotator) | Dreht ein Stück weiter
+AddActorLocalRotation(FRotator(0.f, 90.f * DeltaTime, 0.f));
+## SetActorScale3D(FVector) | Größe als Faktor
+SetActorScale3D(FVector(2.f, 1.f, 1.f));
+## GetActorForwardVector() | Richtung nach vorn. Dazu GetActorRightVector und GetActorUpVector
+AddActorWorldOffset(GetActorForwardVector() * 50.f);
+## TeleportTo(Ort, Drehung) | Versetzt den Actor sofort, nur wenn dort Platz ist
+TeleportTo(FVector(500.f, 0.f, 200.f), FRotator::ZeroRotator);
+## GetDistanceTo(Actor) | Abstand zu einem anderen Actor
+UE_LOG(LogTemp, Display, TEXT("%.0f cm"), GetDistanceTo(Ziel));
+## UKismetMathLibrary::FindLookAtRotation(Von, Nach) | Drehung, um etwas anzuschauen
+SetActorRotation(UKismetMathLibrary::FindLookAtRotation(GetActorLocation(), Ziel->GetActorLocation()));
+## AttachToActor(Eltern, Regeln) | Hängt den Actor an einen anderen
+AttachToActor(Ziel, FAttachmentTransformRules::KeepWorldTransform);
+## SetActorHiddenInGame(bool) | Versteckt den Actor
+SetActorHiddenInGame(true);
+SetActorEnableCollision(false);
+# Vektoren und Rechnen
+## FVector(X, Y, Z) | Ort oder Richtung in cm. X vorn, Y rechts, Z oben
+FVector Hoch(0.f, 0.f, 100.f);
+SetActorLocation(GetActorLocation() + Hoch);
+## FVector::Dist(A, B) | Abstand zwischen zwei Orten
+const float Weit = FVector::Dist(GetActorLocation(), Ziel->GetActorLocation());
+UE_LOG(LogTemp, Display, TEXT("%.1f"), Weit);
+## Vektor.GetSafeNormal() | Dieselbe Richtung mit der Länge 1
+const FVector Richtung = (Ziel->GetActorLocation() - GetActorLocation()).GetSafeNormal();
+AddActorWorldOffset(Richtung * 10.f);
+## FVector::DotProduct(A, B) | Wie sehr zwei Richtungen übereinstimmen
+const float Vorn = FVector::DotProduct(GetActorForwardVector(), FVector::ForwardVector);
+UE_LOG(LogTemp, Display, TEXT("%.2f"), Vorn);
+## FMath::RandRange(Min, Max) | Zufallszahl
+const int32 Wuerfel = FMath::RandRange(1, 6);
+UE_LOG(LogTemp, Display, TEXT("%d"), Wuerfel);
+## FMath::VRand() | Zufällige Richtung
+SetActorLocation(GetActorLocation() + FMath::VRand() * 100.f);
+## FMath::Clamp(Wert, Min, Max) | Hält einen Wert in Grenzen
+const float Leben = FMath::Clamp(130.f, 0.f, 100.f);
+UE_LOG(LogTemp, Display, TEXT("%.0f"), Leben);
+## FMath::Lerp(A, B, Alpha) | Wert dazwischen: Alpha 0 ist A, 1 ist B
+SetActorLocation(FMath::Lerp(GetActorLocation(), Ziel->GetActorLocation(), 0.5f));
+## FMath::VInterpTo(Jetzt, Ziel, DeltaTime, Tempo) | Bewegt sich weich zum Ziel
+SetActorLocation(FMath::VInterpTo(GetActorLocation(), Ziel->GetActorLocation(), DeltaTime, 2.f));
+## FMath::FInterpTo(Jetzt, Ziel, DeltaTime, Tempo) | Dasselbe für eine einzelne Zahl
+const float Neu = FMath::FInterpTo(0.f, 100.f, DeltaTime, 4.f);
+UE_LOG(LogTemp, Display, TEXT("%.2f"), Neu);
+## FMath::Sin(Wert) | Welle zwischen -1 und 1, gut zum Schweben
+const float Zeit = GetWorld()->GetTimeSeconds();
+AddActorWorldOffset(FVector(0.f, 0.f, FMath::Sin(Zeit * 3.f)));
+## FMath::RoundToInt(Zahl) | Rundet. Dazu gibt es FloorToInt und CeilToInt
+UE_LOG(LogTemp, Display, TEXT("%d %d %d"), FMath::RoundToInt(2.6f), FMath::FloorToInt(2.6f), FMath::CeilToInt(2.1f));
+## FMath::DegreesToRadians(Grad) | Grad in Bogenmaß
+UE_LOG(LogTemp, Display, TEXT("%.2f"), FMath::DegreesToRadians(180.f));
+## FMath::GetMappedRangeValueClamped(Von, Nach, Wert) | Rechnet einen Bereich in einen anderen um
+const float Prozent = FMath::GetMappedRangeValueClamped(FVector2D(0.f, 500.f), FVector2D(0.f, 1.f), 250.f);
+UE_LOG(LogTemp, Display, TEXT("%.2f"), Prozent);
+# Text
+## FString | Text, den man ändern kann
+FString Text = TEXT("Hallo");
+Text += TEXT(" Welt");
+UE_LOG(LogTemp, Display, TEXT("%s hat %d Zeichen"), *Text, Text.Len());
+## FString::Printf(TEXT("..."), ...) | Baut Text mit Lücken
+const FString Zeile = FString::Printf(TEXT("Runde %d von %d"), 2, 5);
+UE_LOG(LogTemp, Display, TEXT("%s"), *Zeile);
+## FString::FromInt(Zahl) | Zahl zu Text. FCString::Atoi macht Text zu Zahl
+UE_LOG(LogTemp, Display, TEXT("%s"), *FString::FromInt(42));
+UE_LOG(LogTemp, Display, TEXT("%d"), FCString::Atoi(TEXT("17")));
+## Text.Contains(Suche) | Kommt etwas im Text vor?
+const FString Satz = TEXT("Der rote Schlüssel");
+if (Satz.Contains(TEXT("rot")))
+{
+    UE_LOG(LogTemp, Display, TEXT("rot gefunden"));
+}
+## FName(TEXT("...")) | Kurzer, schneller Name, für Tags und Sockel
+const FName Tag(TEXT("Gegner"));
+UE_LOG(LogTemp, Display, TEXT("%s"), *Tag.ToString());
+## FText::FromString(Text) | Text für die Oberfläche
+const FText Anzeige = FText::FromString(TEXT("Start"));
+UE_LOG(LogTemp, Display, TEXT("%s"), *Anzeige.ToString());
+# Listen
+## TArray<Typ> | Liste, die wachsen kann. Der erste Platz ist 0
+TArray<int32> Zahlen = { 4, 8, 15 };
+Zahlen.Add(16);
+UE_LOG(LogTemp, Display, TEXT("%d Zahlen, erste %d"), Zahlen.Num(), Zahlen[0]);
+## for (Typ X : Liste) | Geht alle Einträge durch
+TArray<FString> Namen = { TEXT("Mia"), TEXT("Ali") };
+for (const FString& N : Namen)
+{
+    UE_LOG(LogTemp, Display, TEXT("%s"), *N);
+}
+## Liste.Remove(Wert) | Entfernt einen Wert. RemoveAt entfernt einen Platz
+TArray<int32> L = { 1, 2, 3 };
+L.Remove(2);
+L.RemoveAt(0);
+UE_LOG(LogTemp, Display, TEXT("%d"), L.Num());
+## Liste.Contains(Wert) | Ist der Wert in der Liste?
+TArray<FName> Schluessel = { TEXT("Rot"), TEXT("Blau") };
+UE_LOG(LogTemp, Display, TEXT("%d"), Schluessel.Contains(TEXT("Rot")) ? 1 : 0);
+## Liste.Sort(Vergleich) | Sortiert
+TArray<int32> Punkte = { 30, 90, 50 };
+Punkte.Sort([](int32 A, int32 B) { return A > B; });
+UE_LOG(LogTemp, Display, TEXT("Bester: %d"), Punkte[0]);
+## TMap<Schlüssel, Wert> | Wörterbuch: Zu jedem Schlüssel gehört ein Wert
+TMap<FString, int32> Preise;
+Preise.Add(TEXT("Apfel"), 3);
+if (int32* Preis = Preise.Find(TEXT("Apfel")))
+{
+    UE_LOG(LogTemp, Display, TEXT("Kostet %d"), *Preis);
+}
+## TSet<Typ> | Menge: Jeder Wert kommt nur einmal vor
+TSet<int32> Menge;
+Menge.Add(5);
+Menge.Add(5);
+UE_LOG(LogTemp, Display, TEXT("%d"), Menge.Num());
+# Zeit
+## GetWorldTimerManager().SetTimer(...) | Ruft nach einer Zeit eine Funktion auf, auf Wunsch immer wieder
+FTimerHandle Uhr;
+GetWorldTimerManager().SetTimer(Uhr, FTimerDelegate::CreateLambda([this]()
+{
+    UE_LOG(LogTemp, Display, TEXT("Tick"));
+}), 0.5f, true);
+## GetWorldTimerManager().ClearTimer(Uhr) | Hält einen Timer an
+FTimerHandle Uhr;
+GetWorldTimerManager().SetTimer(Uhr, []() {}, 1.f, true);
+GetWorldTimerManager().ClearTimer(Uhr);
+## GetWorld()->GetTimeSeconds() | Sekunden seit dem Start
+UE_LOG(LogTemp, Display, TEXT("%.1f"), GetWorld()->GetTimeSeconds());
+## UGameplayStatics::SetGlobalTimeDilation(Welt, Tempo) | Zeitlupe, 1 ist normal
+UGameplayStatics::SetGlobalTimeDilation(GetWorld(), 0.3f);
+## SetLifeSpan(Sekunden) | Der Actor verschwindet nach dieser Zeit
+SetLifeSpan(3.f);
+# Erschaffen und Finden
+## GetWorld()->SpawnActor<Klasse>(...) | Erschafft einen neuen Actor
+AStaticMeshActor* Kiste = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), GetActorLocation() + FVector(0.f, 0.f, 300.f), FRotator::ZeroRotator);
+Kiste->SetMobility(EComponentMobility::Movable);
+Kiste->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube")));
+Kiste->GetStaticMeshComponent()->SetSimulatePhysics(true);
+## Destroy() | Entfernt den Actor
+Ziel->Destroy();
+## IsValid(Zeiger) | Gibt es das Ding noch? Immer prüfen, bevor man es benutzt
+if (IsValid(Ziel))
+{
+    UE_LOG(LogTemp, Display, TEXT("%s lebt"), *Ziel->GetName());
+}
+## Cast<Klasse>(Ding) | Prüft, ob etwas zu einer Klasse gehört. Sonst nullptr
+if (ACharacter* Figur = Cast<ACharacter>(Spieler))
+{
+    Figur->Jump();
+}
+## UGameplayStatics::GetAllActorsOfClass(...) | Sucht alle Actors einer Klasse
+TArray<AActor*> Alle;
+UGameplayStatics::GetAllActorsOfClass(GetWorld(), AStaticMeshActor::StaticClass(), Alle);
+UE_LOG(LogTemp, Display, TEXT("%d gefunden"), Alle.Num());
+## UGameplayStatics::GetAllActorsWithTag(...) | Sucht nach einem Tag
+TArray<AActor*> Muenzen;
+UGameplayStatics::GetAllActorsWithTag(GetWorld(), TEXT("Muenze"), Muenzen);
+## ActorHasTag(Name) | Hat der Actor diesen Tag?
+Tags.Add(TEXT("Lava"));
+UE_LOG(LogTemp, Display, TEXT("%d"), ActorHasTag(TEXT("Lava")) ? 1 : 0);
+## UGameplayStatics::GetPlayerCharacter(Welt, 0) | Die Figur des Spielers
+ACharacter* Figur = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
+UE_LOG(LogTemp, Display, TEXT("%s"), *Figur->GetName());
+## TActorIterator | Geht alle Actors einer Klasse durch
+for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+{
+    UE_LOG(LogTemp, Display, TEXT("%s"), *It->GetName());
+}
+# Physik
+## Mesh->SetSimulatePhysics(true) | Das Teil fällt, rollt und prallt ab
+Mesh->SetSimulatePhysics(true);
+## Mesh->AddImpulse(Vektor, Name, bVelChange) | Ein Stoß. Mit true zählt das Gewicht nicht
+Mesh->SetSimulatePhysics(true);
+Mesh->AddImpulse(FVector(0.f, 0.f, 600.f), NAME_None, true);
+## Mesh->AddForce(Vektor) | Dauerkraft, in Tick jedes Bild aufrufen
+Mesh->SetSimulatePhysics(true);
+Mesh->AddForce(FVector(0.f, 0.f, 1500.f), NAME_None, true);
+## Mesh->SetPhysicsLinearVelocity(Vektor) | Setzt das Tempo direkt
+Mesh->SetSimulatePhysics(true);
+Mesh->SetPhysicsLinearVelocity(FVector(500.f, 0.f, 0.f));
+## Mesh->AddTorqueInDegrees(Vektor) | Drehkraft
+Mesh->SetSimulatePhysics(true);
+Mesh->AddTorqueInDegrees(FVector(0.f, 0.f, 20000.f), NAME_None, true);
+## Mesh->SetMassOverrideInKg(Name, kg) | Legt das Gewicht fest
+Mesh->SetSimulatePhysics(true);
+Mesh->SetMassOverrideInKg(NAME_None, 50.f, true);
+UE_LOG(LogTemp, Display, TEXT("%.0f kg"), Mesh->GetMass());
+## Mesh->SetEnableGravity(bool) | Schwerkraft nur für dieses Teil an oder aus
+Mesh->SetSimulatePhysics(true);
+Mesh->SetEnableGravity(false);
+## Mesh->SetLinearDamping(Wert) | Bremst wie Luft oder Wasser
+Mesh->SetSimulatePhysics(true);
+Mesh->SetLinearDamping(2.f);
+Mesh->SetAngularDamping(1.f);
+## Mesh->AddRadialImpulse(Ort, Radius, Kraft, Abfall) | Druckwelle, zum Beispiel für Explosionen
+Mesh->SetSimulatePhysics(true);
+Mesh->AddRadialImpulse(GetActorLocation() - FVector(0.f, 0.f, 50.f), 500.f, 900.f, ERadialImpulseFalloff::RIF_Linear, true);
+##K UPhysicsConstraintComponent | Gelenk zwischen zwei Teilen: Tür, Rad, Pendel
+UCLASS()
+class ATuer : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ATuer()
+    {
+        Rahmen = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Rahmen"));
+        RootComponent = Rahmen;
+        Blatt = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Blatt"));
+        Blatt->SetupAttachment(Rahmen);
+        Gelenk = CreateDefaultSubobject<UPhysicsConstraintComponent>(TEXT("Gelenk"));
+        Gelenk->SetupAttachment(Rahmen);
+        Gelenk->SetAngularSwing1Limit(EAngularConstraintMotion::ACM_Free, 0.f);
+        Gelenk->SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Locked, 0.f);
+        Gelenk->SetAngularTwistLimit(EAngularConstraintMotion::ACM_Locked, 0.f);
+    }
+
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        Blatt->SetSimulatePhysics(true);
+        Gelenk->SetConstrainedComponents(Rahmen, NAME_None, Blatt, NAME_None);
+    }
+
+    UPROPERTY(VisibleAnywhere) UStaticMeshComponent* Rahmen;
+    UPROPERTY(VisibleAnywhere) UStaticMeshComponent* Blatt;
+    UPROPERTY(VisibleAnywhere) UPhysicsConstraintComponent* Gelenk;
+};
+##K URadialForceComponent | Druckwelle oder Dauerwind als Bauteil
+UCLASS()
+class ABombe : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ABombe()
+    {
+        Welle = CreateDefaultSubobject<URadialForceComponent>(TEXT("Welle"));
+        RootComponent = Welle;
+        Welle->Radius = 600.f;
+        Welle->ImpulseStrength = 1500.f;
+        Welle->bImpulseVelChange = true;
+    }
+
+    UPROPERTY(VisibleAnywhere) URadialForceComponent* Welle;
+
+    void Knall() { Welle->FireImpulse(); }
+};
+# Berühren und Treffer
+##K NotifyActorBeginOverlap(Actor) | Läuft, wenn etwas in den Actor hineingeht (Kollision Overlap)
+UCLASS()
+class AMuenze : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    virtual void NotifyActorBeginOverlap(AActor* Other) override
+    {
+        Super::NotifyActorBeginOverlap(Other);
+        if (Other == UGameplayStatics::GetPlayerCharacter(GetWorld(), 0))
+        {
+            Destroy();
+        }
+    }
+};
+##K NotifyHit(...) | Läuft bei einem festen Zusammenstoß
+UCLASS()
+class ATrommel : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    virtual void NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiveComponent* OtherComp, bool bSelfMoved, FVector HitLocation, FVector HitNormal, FVector NormalImpulse, const FHitResult& Hit) override
+    {
+        UE_LOG(LogTemp, Display, TEXT("Getroffen von %s"), *Other->GetName());
+    }
+};
+## Mesh->SetCollisionEnabled(Art) | Schaltet Zusammenstöße an oder aus
+Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+Mesh->SetCollisionResponseToAllChannels(ECR_Overlap);
+Mesh->SetGenerateOverlapEvents(true);
+## LineTraceSingleByChannel(...) | Schießt einen Strahl und sagt, was er trifft
+FHitResult Treffer;
+const FVector Von = GetActorLocation() + FVector(0.f, 0.f, 500.f);
+FCollisionQueryParams Regeln;
+Regeln.AddIgnoredActor(this);
+if (GetWorld()->LineTraceSingleByChannel(Treffer, Von, Von - FVector(0.f, 0.f, 2000.f), ECC_Visibility, Regeln))
+{
+    UE_LOG(LogTemp, Display, TEXT("%s bei %.0f cm"), *Treffer.GetActor()->GetName(), Treffer.Distance);
+}
+## SweepSingleByChannel(...) | Wie ein Strahl, aber mit einer Kugel oder einem Kasten
+FHitResult Treffer;
+const FVector Von = GetActorLocation() + FVector(0.f, 0.f, 500.f);
+GetWorld()->SweepSingleByChannel(Treffer, Von, Von - FVector(0.f, 0.f, 2000.f), FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(50.f));
+## OverlapMultiByChannel(...) | Alles, was in einer Kugel liegt
+TArray<FOverlapResult> Nah;
+GetWorld()->OverlapMultiByChannel(Nah, GetActorLocation(), FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(500.f));
+UE_LOG(LogTemp, Display, TEXT("%d in der Nähe"), Nah.Num());
+# Aussehen
+## Mesh->SetStaticMesh(Netz) | Welche Form das Teil hat
+Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere")));
+## Mesh->CreateAndSetMaterialInstanceDynamic(0) | Eigenes Material, dessen Farbe man ändern kann
+UMaterialInstanceDynamic* M = Mesh->CreateAndSetMaterialInstanceDynamic(0);
+M->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.2f, 0.f));
+## M->SetScalarParameterValue(Name, Wert) | Zahlen im Material: Metallic, Roughness, Emissive
+UMaterialInstanceDynamic* M = Mesh->CreateAndSetMaterialInstanceDynamic(0);
+M->SetScalarParameterValue(TEXT("Metallic"), 1.f);
+M->SetScalarParameterValue(TEXT("Roughness"), 0.2f);
+## Mesh->SetMaterial(0, Material) | Setzt ein fertiges Material
+Mesh->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Brick")));
+## Mesh->SetVisibility(bool) | Zeigt oder versteckt ein Bauteil
+Mesh->SetVisibility(false);
+##K UInstancedStaticMeshComponent | Tausende gleiche Teile auf einmal, sehr schnell
+UCLASS()
+class AWald : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AWald()
+    {
+        Baeume = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Baeume"));
+        RootComponent = Baeume;
+        static ConstructorHelpers::FObjectFinder<UStaticMesh> Netz(TEXT("/Engine/BasicShapes/Cone"));
+        Baeume->SetStaticMesh(Netz.Object);
+    }
+
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        for (int32 i = 0; i < 200; i++)
+        {
+            Baeume->AddInstance(FTransform(FVector(FMath::FRandRange(-3000.f, 3000.f), FMath::FRandRange(-3000.f, 3000.f), 50.f)));
+        }
+    }
+
+    UPROPERTY(VisibleAnywhere) UInstancedStaticMeshComponent* Baeume;
+};
+# Licht, Effekte, Ton
+##K UPointLightComponent | Licht als Bauteil. Es gibt auch USpotLightComponent und URectLightComponent
+UCLASS()
+class AFackel : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    AFackel()
+    {
+        PrimaryActorTick.bCanEverTick = true;
+        Licht = CreateDefaultSubobject<UPointLightComponent>(TEXT("Licht"));
+        RootComponent = Licht;
+        Licht->SetLightColor(FLinearColor(1.f, 0.6f, 0.2f));
+        Licht->SetAttenuationRadius(800.f);
+    }
+
+    virtual void Tick(float DeltaTime) override
+    {
+        Super::Tick(DeltaTime);
+        Licht->SetIntensity(5000.f + FMath::FRandRange(-800.f, 800.f)); // flackert
+    }
+
+    UPROPERTY(VisibleAnywhere) UPointLightComponent* Licht;
+};
+## UGameplayStatics::PlaySoundAtLocation(Welt, Ton, Ort) | Spielt einen Ton an einer Stelle
+UGameplayStatics::PlaySoundAtLocation(GetWorld(), LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Coin")), GetActorLocation());
+## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle: NS_Fire, NS_Smoke, NS_Sparkles, NS_Explosion
+UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Explosion")), GetActorLocation());
+# Figur und Steuerung
+##K ACharacter | Figur mit Beinen: läuft, springt, fällt
+UCLASS()
+class AHeld : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AHeld()
+    {
+        GetCharacterMovement()->MaxWalkSpeed = 900.f;
+        GetCharacterMovement()->JumpZVelocity = 700.f;
+        GetCharacterMovement()->AirControl = 0.6f;
+        JumpMaxCount = 2; // Doppelsprung
+    }
+};
+##K SetupPlayerInputComponent(...) | Verbindet Tasten mit Funktionen
+UCLASS()
+class ASchuetze : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override
+    {
+        Super::SetupPlayerInputComponent(PlayerInputComponent);
+        PlayerInputComponent->BindAxis(TEXT("MoveForward"), this, &ASchuetze::Vor);
+        PlayerInputComponent->BindAction(TEXT("Jump"), IE_Pressed, this, &ACharacter::Jump);
+        PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASchuetze::Benutzen);
+    }
+
+    void Vor(float Wert) { AddMovementInput(GetActorForwardVector(), Wert); }
+    void Benutzen() { UE_LOG(LogTemp, Display, TEXT("E gedrückt")); }
+};
+## Figur->LaunchCharacter(Vektor, bXY, bZ) | Schleudert eine Figur in die Luft
+Spieler->LaunchCharacter(FVector(0.f, 0.f, 1200.f), false, true);
+## Figur->GetCharacterMovement()->MaxWalkSpeed | Lauftempo in cm je Sekunde
+Spieler->GetCharacterMovement()->MaxWalkSpeed = 1200.f;
+## Figur->GetVelocity() | Wie schnell und wohin sich etwas bewegt
+UE_LOG(LogTemp, Display, TEXT("%.0f cm/s"), Spieler->GetVelocity().Size());
+## PlayerController->WasInputKeyJustPressed(Taste) | Tasten direkt abfragen, in Tick
+APlayerController* PC = UGameplayStatics::GetPlayerController(GetWorld(), 0);
+if (PC->WasInputKeyJustPressed(EKeys::F))
+{
+    UE_LOG(LogTemp, Display, TEXT("F"));
+}
+##K USpringArmComponent und UCameraComponent | Kamera hinter der Figur
+UCLASS()
+class AKameraHeld : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AKameraHeld()
+    {
+        Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
+        Arm->SetupAttachment(RootComponent);
+        Arm->TargetArmLength = 600.f;
+        Arm->bUsePawnControlRotation = true;
+        Kamera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
+        Kamera->SetupAttachment(Arm);
+    }
+
+    UPROPERTY(VisibleAnywhere) USpringArmComponent* Arm;
+    UPROPERTY(VisibleAnywhere) UCameraComponent* Kamera;
+};
+## Spieler->SetActorLocation(APlayerStart) | Zurück zum Start
+AActor* Start = UGameplayStatics::GetActorOfClass(GetWorld(), APlayerStart::StaticClass());
+Spieler->SetActorLocation(Start->GetActorLocation() + FVector(0.f, 0.f, 100.f));
+# Schaden und Regeln
+## UGameplayStatics::ApplyDamage(...) | Fügt einem Actor Schaden zu
+UGameplayStatics::ApplyDamage(Ziel, 25.f, nullptr, this, UDamageType::StaticClass());
+## UGameplayStatics::ApplyRadialDamage(...) | Schaden für alle im Umkreis
+UGameplayStatics::ApplyRadialDamage(GetWorld(), 50.f, GetActorLocation(), 500.f, UDamageType::StaticClass(), TArray<AActor*>(), this);
+##K TakeDamage(...) | Läuft, wenn der Actor Schaden bekommt
+UCLASS()
+class AZielscheibe : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    float Leben = 100.f;
+
+    virtual float TakeDamage(float Damage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override
+    {
+        Leben -= Damage;
+        if (Leben <= 0.f)
+        {
+            Destroy();
+        }
+        return Damage;
+    }
+};
+##K AGameModeBase | Spielregeln. In den World Settings als GameMode auswählen
+UCLASS()
+class AMeineRegeln : public AGameModeBase
+{
+    GENERATED_BODY()
+
+public:
+    int32 Punkte = 0;
+
+    void PunktDazu()
+    {
+        Punkte++;
+        if (Punkte >= 10)
+        {
+            GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Green, TEXT("Gewonnen"));
+        }
+    }
+};
+## GetWorld()->GetAuthGameMode<Klasse>() | Holt die Spielregeln von überall
+AGameModeBase* Regeln = GetWorld()->GetAuthGameMode<AGameModeBase>();
+UE_LOG(LogTemp, Display, TEXT("%s"), *Regeln->GetName());
+##K AHUD und DrawText | Zeichnet Text und Balken auf den Bildschirm
+UCLASS()
+class AAnzeige : public AHUD
+{
+    GENERATED_BODY()
+
+public:
+    virtual void DrawHUD() override
+    {
+        Super::DrawHUD();
+        DrawText(TEXT("Leben"), FLinearColor::White, 40.f, 40.f, nullptr, 1.5f);
+        DrawRect(FLinearColor::Red, 40.f, 80.f, 200.f, 20.f);
+    }
+};
+## UGameplayStatics::OpenLevel(Welt, Name) | Startet das Level neu
+UGameplayStatics::OpenLevel(GetWorld(), FName(*UGameplayStatics::GetCurrentLevelName(GetWorld())));
+# Gegner
+##K UPawnSensing oder Abstand | Einfacher Gegner, der dich verfolgt
+UCLASS()
+class AJaeger : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    AJaeger() { PrimaryActorTick.bCanEverTick = true; }
+
+    UPROPERTY(EditAnywhere) float Sicht = 1500.f;
+
+    virtual void Tick(float DeltaTime) override
+    {
+        Super::Tick(DeltaTime);
+        AActor* Beute = UGameplayStatics::GetPlayerCharacter(GetWorld(), 0);
+        if (Beute && GetDistanceTo(Beute) < Sicht)
+        {
+            AddMovementInput((Beute->GetActorLocation() - GetActorLocation()).GetSafeNormal2D());
+        }
+    }
+};
+##K AAIController::MoveToActor(...) | Findet den Weg um Hindernisse
+UCLASS()
+class AWaechterKI : public AAIController
+{
+    GENERATED_BODY()
+
+public:
+    virtual void OnPossess(APawn* InPawn) override
+    {
+        Super::OnPossess(InPawn);
+        MoveToActor(UGameplayStatics::GetPlayerCharacter(GetWorld(), 0), 100.f);
+    }
+};
+##K UProjectileMovementComponent | Geschoss, das von allein fliegt
+UCLASS()
+class APfeil : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    APfeil()
+    {
+        Kugel = CreateDefaultSubobject<USphereComponent>(TEXT("Kugel"));
+        RootComponent = Kugel;
+        Flug = CreateDefaultSubobject<UProjectileMovementComponent>(TEXT("Flug"));
+        Flug->InitialSpeed = 3000.f;
+        Flug->MaxSpeed = 3000.f;
+        Flug->ProjectileGravityScale = 0.2f;
+        InitialLifeSpan = 3.f;
+    }
+
+    UPROPERTY(VisibleAnywhere) USphereComponent* Kugel;
+    UPROPERTY(VisibleAnywhere) UProjectileMovementComponent* Flug;
+};
+# C++ Grundlagen
+## const | Dieser Wert ändert sich nie. Schützt vor Fehlern
+const float Tempo = 600.f;
+UE_LOG(LogTemp, Display, TEXT("%.0f"), Tempo);
+## auto | Der Übersetzer findet den Typ selbst heraus
+auto Ort = GetActorLocation();
+UE_LOG(LogTemp, Display, TEXT("%.0f"), Ort.Z);
+## Zeiger -> | Bei Zeigern steht -> statt Punkt. nullptr heißt: zeigt auf nichts
+AActor* A = nullptr;
+if (A == nullptr)
+{
+    A = this;
+}
+UE_LOG(LogTemp, Display, TEXT("%s"), *A->GetName());
+## Referenz & | Zweiter Name für dieselbe Sache, ohne Kopie
+int32 Leben = 100;
+int32& Dasselbe = Leben;
+Dasselbe -= 30;
+UE_LOG(LogTemp, Display, TEXT("%d"), Leben);
+## Lambda [this]() { } | Kleine Funktion ohne Namen, direkt an Ort und Stelle
+auto Doppelt = [](int32 X) { return X * 2; };
+UE_LOG(LogTemp, Display, TEXT("%d"), Doppelt(21));
+## Bedingung ? A : B | Kurzes if mit Ergebnis
+const int32 Punkte = 12;
+UE_LOG(LogTemp, Display, TEXT("%s"), Punkte > 10 ? TEXT("super") : TEXT("weiter"));
+## switch | Viele Fälle zu einem Wert
+const int32 Stufe = 2;
+switch (Stufe)
+{
+case 1: UE_LOG(LogTemp, Display, TEXT("leicht")); break;
+case 2: UE_LOG(LogTemp, Display, TEXT("mittel")); break;
+default: UE_LOG(LogTemp, Display, TEXT("schwer")); break;
+}
+## int32, float, bool | Ganze Zahl, Kommazahl, ja oder nein. bool-Namen beginnen mit b
+int32 Leben = 3;
+float Tempo = 5.5f;
+bool bLebt = Leben > 0;
+UE_LOG(LogTemp, Display, TEXT("%d %.1f %d"), Leben, Tempo, bLebt ? 1 : 0);
