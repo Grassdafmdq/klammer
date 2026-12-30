@@ -75,3 +75,5 @@
 
 body:has(.s2) #toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,300px);pointer-events:none}body:has(.s2) #toast.an{transform:translate(-50%,0)}
 .ka b,.ka span{hyphens:auto}
+.s2modell{position:absolute;left:50%;bottom:12px;transform:translate(-50%);background:#141517d9;color:#eee;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;pointer-events:none}
+@media(min-width:960px) and (max-width:1160px){.s2[data-stil=cpp] .s2an{top:44px}}

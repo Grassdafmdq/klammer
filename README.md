@@ -3,7 +3,12 @@
 Die App: **https://grassdafmdq.github.io/klammer/** (auf dem Handy „Zum Home-Bildschirm“ oder „App installieren“, am PC das Installieren-Zeichen in der Adressleiste). Python, C++, Luau und Web in 1000 Leveln: 310 Kurslevel und 690 kurze Theorielevel, zusammen 103 Prüfungen. Dazu ein Studio, in dem man 3D-Spiele baut und zwischen Luau und C++ wechselt. Alle Programme laufen direkt im Browser.
 - Kurse: `kurs/*.md`, jedes Level mit Erklärung, Beispiel, Frage, Aufgabe, Musterlösung und Prüfregeln (Format: `kurs/FORMAT.md`) · `kurs/spick.md` Spickzettel und Wörterbuch
 - Theorie: `kurs/t*.md`, ein Befehl oder Begriff pro Level. Neue Dateien trägt `python3 tools/theorie-liste.py` ein.
-- Studio: `js/studio.js` Oberfläche, `js/welt.js` Weltmodell, Vorlagen und Übersetzung nach Luau und C++, `engine/unreal.h` C++ im Stil der Unreal Engine (eigener, vereinfachter Nachbau). Vorschaubilder: `node tools/studio-bilder.mjs`
+- Studio: 3D-Editor mit echter Physik, in Luau aufgebaut wie Roblox Studio, in C++ wie der Unreal Editor (beides eigene, vereinfachte Nachbauten)
+  - Oberfläche `js/studio.js` (Startseite), `js/studio2.js`, `js/sicht.js`, `css/studio.css` · Weltmodell und Übersetzung `js/welt2.js`, `js/unreal.js` · Vorlagen `js/vorlagen2.js`
+  - Grafik `js/szene.js`, `himmel`, `landschaft`, `effekte`, `nachbild`, `stoffe`, `nanit` (Nachbau von Nanite, nur am PC ab Stufe Hoch) · Import `js/lager.js`, `js/blend.js` (.blend, .glb, .fbx, .obj, .stl, .ply)
+  - Physik und Figuren `engine/physik.js`, `figur.js`, `extra.js`, `gelaende.js`, `wegsuche.js` · Luau-Teil `engine/studio.luau` · C++-Teil `engine/ue/`. Nach Änderungen dort: `node tools/motor-bauen.mjs` und die Zahl bei `motor.o.gz?v=` in `engine/cpp.js` erhöhen.
+  - Übungen `js/uebungen-*.js` · Befehlsliste `kurs/befehle-*.txt` · Vorschaubilder: `node tools/studio-bilder.mjs`
+  - Spiele aus der ersten Fassung laufen weiter mit `js/studio1.js`, `js/welt.js` und `engine/unreal.h`
 - `engine/` lässt die Programme laufen: `py.js`, `cpp.js` und `cpprun.js`, `lua.js`, dazu eigene Nachbauten von pygame, turtle, ursina (`engine/py/`), raylib (`raylib.h`) und der Roblox-Welt (`roblox.luau`)
 - `js/pruef.js` prüft Lösungen · `js/feld.js` Ergebnisfeld · `js/buehne.js` und `js/drei.js` 2D und 3D · `js/web.js` Webseiten · `js/ueben.js` Wiederholen · `js/app.js` Oberfläche
 - Nach jeder Änderung an Kursen oder `engine/`: `node tools/pruefen.mjs py cpp lua web --schreib --bild` (braucht Playwright). Mit `--nur=muster` nur einen Teil, mehrere Teile dürfen gleichzeitig laufen. Prüft jede Musterlösung, schreibt die Vergleichswerte nach `kurs/soll.json` und die Vorschaubilder nach `bild/`.

@@ -1,11 +1,15 @@
 # Fremde Bausteine und ihre Lizenzen
 
-Alles in diesem Ordner stammt von anderen und behält seine Lizenz. Der übrige Code von Klammer (Oberfläche, Kurse, Nachbauten von pygame, turtle, ursina, raylib und der Roblox-Welt) ist eigener Code und enthält nichts aus den Originalen.
+Fast alles in diesem Ordner stammt von anderen und behält seine Lizenz. Der übrige Code von Klammer (Oberfläche, Kurse, Nachbauten von pygame, turtle, ursina, raylib, der Roblox-Welt und des Unreal-Stils) ist eigener Code und enthält nichts aus den Originalen.
 
 | Datei | Was | Version | Lizenz |
 |---|---|---|---|
 | `codemirror.js` | [CodeMirror](https://codemirror.net) und Lezer, zusammengepackt aus `tools/codemirror.entry.js` | 6 | MIT, Marijn Haverbeke und andere |
 | `three.js` | [three.js](https://threejs.org), verkleinert aus `tools/three.entry.js` | 0.188 | MIT, three.js authors |
+| `studio3d.js` | three.js mit Zusätzen und [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3.0, zusammengepackt aus `tools/studio3d.entry.js` | 0.188 | MIT, three.js authors, Arseny Kapoulkine, Arjun Barrett (fflate) |
+| `rapier.js`, `rapier.wasm` | [Rapier](https://rapier.rs), die Physik im Studio | 0.21.0 | Apache 2.0, Dimforge (Text: `APACHE-2.0.txt`) |
+| `fzstd.js` | [fzstd](https://github.com/101arrowz/fzstd), entpackt `.blend`-Dateien | 0.1.1 | MIT, Arjun Barrett |
+| `cpp/motor.o.gz` | eigener Code aus `engine/ue/`, übersetzt mit `tools/motor-bauen.mjs` | | gehört zu Klammer |
 | `luau.js`, `luau-web.js` | [Luau](https://luau.org) als WebAssembly aus [luau-web](https://github.com/xNasuni/luau-web) | 1.5.1 | MIT, Roblox Corporation, Lua.org (PUC-Rio), xNasuni |
 | `py/pyodide*`, `py/python_stdlib.zip` | [Pyodide](https://pyodide.org) mit CPython | 314.0.8 | MPL 2.0, CPython: PSF-Lizenz |
 | `py/flask.zip` | [Flask](https://flask.palletsprojects.com) 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6, Click 8.5.1, ItsDangerous 2.2.0, MarkupSafe 3.0.4 | | BSD 3-Clause, Pallets |
@@ -19,11 +23,11 @@ Die Quelltexte der MPL-Teile liegen unverändert bei [github.com/pyodide/pyodide
 
 Die Fotos in `foto/` und die Vorschaubilder in `bild/` hat Klammer selbst erzeugt: Sie sind Bildschirmfotos der eigenen 3D-Welt und der Musterlösungen. Das Icon besteht aus den unveränderten Zeichen `{;}` von JetBrains Mono (`tools/icon.py`).
 
-Roblox, raylib, pygame und ursina sind Namen ihrer jeweiligen Eigentümer. Klammer gehört zu keinem davon.
+Roblox, Unreal Engine, Nanite, Lumen, Blender, raylib, pygame und ursina sind Namen ihrer jeweiligen Eigentümer. Klammer gehört zu keinem davon.
 
 ## MIT-Lizenz
 
-Copyright (C) 2018-2021 Marijn Haverbeke und andere (CodeMirror), Copyright © 2010-2026 three.js authors, Copyright (c) 2019-2026 Roblox Corporation und Copyright (c) 1994-2019 Lua.org, PUC-Rio (Luau), Copyright (c) 2026 xNasuni (luau-web), Daniel Bertalan (browsercc), Copyright 2010 Jason Kirtland (Blinker), Copyright © 2005-2020 Rich Felker und andere (musl)
+Copyright (C) 2018-2021 Marijn Haverbeke und andere (CodeMirror), Copyright © 2010-2026 three.js authors, Copyright (c) 2016-2026 Arseny Kapoulkine (meshoptimizer), Copyright (c) 2020 Arjun Barrett (fzstd, fflate), Copyright (c) 2019-2026 Roblox Corporation und Copyright (c) 1994-2019 Lua.org, PUC-Rio (Luau), Copyright (c) 2026 xNasuni (luau-web), Daniel Bertalan (browsercc), Copyright 2010 Jason Kirtland (Blinker), Copyright © 2005-2020 Rich Felker und andere (musl)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
