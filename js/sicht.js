@@ -1,7 +1,8 @@
 // 3D-Ansicht zum Bauen: Kamera, Auswahl, Griffe, Gelände-Pinsel. Zeichnet mit derselben Szene wie das Spiel.
 import { Szene, T, istHandy } from './szene.js';
 import { stuecke, quat, winkel, qdreh, qmal, qinv, fx, lichtwerte, DINGE, dwerte, groesse } from './welt2.js';
-import { Gelaende } from '../engine/gelaende.js';
+import { Gelaende, ERDE } from '../engine/gelaende.js';
+import { ARTEN, Beet, Boden, streue, imKreis } from './pflanzen.js';
 const rd = (v, s = 1000) => Math.round(v * s) / s + 0, kl = (v, a, b) => Math.max(a, Math.min(b, v)), BOG = Math.PI / 180, K = 40;
 const KANTEN = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
 /** halbe Ausdehnung eines gedrehten Kastens entlang der Weltachsen */
@@ -74,7 +75,8 @@ export class Sicht {
     for (const id of this.sig.keys()) if (!da.has(id)) { const n = this.num(id); for (let i = 0; i < this.hoch.get(id); i++) sz.loesche(n + i); this.sig.delete(id); this.hoch.delete(id); }
     const fd = new Set(); for (const d of P.dinge) { fd.add(d.id); const o = P.teile.find(t => t.id === d.an), s = JSON.stringify([d.art, d.an, d.w, DINGE[d.art]?.gel ? [o?.p, o?.r] : 0, o?.vorlage, this.aus?.has(d.an), d.art === 'SurfaceGui' && o?.g]), a = this.fxs.get(d.id); if (a?.s === s) continue; const n = a?.n || this.zahl++, j = !DINGE[d.art] || !o || o.vorlage || this.aus?.has(d.an) ? null : fx(d, id => this.num(id), P); if (j?.ids) j.ids = [...Array(this.hoch.get(d.an) || 1)].map((_, i) => this.num(d.an) + i); if (j) sz.fx(n, j); else if (a) sz.fxWeg(n); this.fxs.set(d.id, { s, n }); }
     for (const [id, a] of this.fxs) if (!fd.has(id)) { sz.fxWeg(a.n); this.fxs.delete(id); }
-    const l = JSON.stringify(lichtwerte(P)); if (l !== this.lsig) { this.lsig = l; sz.lichtwerte(lichtwerte(P)); } if (this.gtext !== P.gelaende && !this.stift) { this.gtext = P.gelaende; this.gel = P.gelaende ? Gelaende.lies(P.gelaende) : null; sz.land.leer(); if (this.gel) for (const n of this.gel.nummern()) sz.land.setze(n, this.gel.netz(n % 256, n >> 8)); this.gel?.holeNeu(); }
+    const l = JSON.stringify(lichtwerte(P)); if (l !== this.lsig) { this.lsig = l; sz.lichtwerte(lichtwerte(P)); } if (this.gtext !== P.gelaende && !this.stift) { this.gtext = P.gelaende; this.bkarte = null; this.gel = P.gelaende ? Gelaende.lies(P.gelaende) : null; sz.land.leer(); if (this.gel) for (const n of this.gel.nummern()) sz.land.setze(n, this.gel.netz(n % 256, n >> 8)); this.gel?.holeNeu(); }
+    if ((this.ptext || '') !== (P.pflanzen || '') && !this.stift) { this.ptext = P.pflanzen || ''; this.beet = null; sz.pfl.setze(this.ptext); }
     this.wahlSetzen(sel); this.symboleNeu(); this.male(4); setTimeout(() => this.male(3), 400);
   }
   /** Modelle nachladen: [[nr, vorlage]] */
@@ -123,10 +125,22 @@ export class Sicht {
   // Gelände-Pinsel ------------------------------------------------------------------------------------------------------------
   /** o: {art, r, s, m} oder null */
   pinselSetzen(o) { this.pinsel = o; this.ring.visible = false; this.griffe(); this.male(); }
-  erdpunkt(e) { const uv = this.uv(e), h = this.sz.strahl(...uv, { grob: true }); if (this.pinsel?.art !== 'dazu' && this.sz.land.st.size) { const k = this.sz.strahl(...uv, { ohne: new Set(this.sz.t.keys()) }); return k?.erde ? k : null; } if (h && h.d < 500) return h; const v = this.sz.ray.ray, t = -v.origin.y / v.direction.y; return t > 0 && t < 500 ? { p: v.origin.clone().addScaledVector(v.direction, t).toArray(), n: [0, 1, 0] } : null; }
+  erdpunkt(e) { const uv = this.uv(e); if (this.pinsel?.art === 'pflanzen') { const h = this.sz.strahl(...uv, {}); return h && h.d < 600 ? h : null; } const h = this.sz.strahl(...uv, { grob: true }); if (this.pinsel?.art !== 'dazu' && this.sz.land.st.size) { const k = this.sz.strahl(...uv, { ohne: new Set(this.sz.t.keys()) }); return k?.erde ? k : null; } if (h && h.d < 500) return h; const v = this.sz.ray.ray, t = -v.origin.y / v.direction.y; return t > 0 && t < 500 ? { p: v.origin.clone().addScaledVector(v.direction, t).toArray(), n: [0, 1, 0] } : null; }
   ringZu(h) { this.ring.visible = !!h; if (h) { this.ring.position.set(h.p[0], h.p[1] + .3, h.p[2]); this.ring.scale.setScalar(this.pinsel.r); } this.male(); }
-  pinselAnfang(h) { this.gel ??= new Gelaende(); this.stift = h; this.ziel0 = h.p[1]; this.sz.land.aus = true; const zug = () => { if (!this.stift || this.tot) return; const { art, r, s, m } = this.pinsel, p = [...this.stift.p]; if (art === 'dazu') p[1] += r * .25; this.gel.pinsel(art, p, r, m, s, this.ziel0); this.erdeNeu(); this.uhr = setTimeout(zug, 60); }; zug(); }
-  erdeNeu() { for (const [n, x, z] of this.gel.holeNeu()) this.sz.land.setze(n, this.gel.netz(x, z)); this.male(); }
-  pinselEnde() { clearTimeout(this.uhr); this.stift = null; this.sz.land.aus = false; this.sz.land.graeser(); this.gtext = this.P.gelaende = this.gel.leer() ? '' : this.gel.text(); this.male(); this.an.fertig(); }
+  pinselAnfang(h) { if (this.pinsel.art === 'pflanzen') return this.pflanzAnfang(h); this.gel ??= new Gelaende(); this.stift = h; this.ziel0 = h.p[1]; this.sz.land.aus = true; const zug = () => { if (!this.stift || this.tot) return; const { art, r, s, m } = this.pinsel, p = [...this.stift.p]; if (art === 'dazu') p[1] += r * .25; this.gel.pinsel(art, p, r, m, s, this.ziel0); this.erdeNeu(); this.uhr = setTimeout(zug, 60); }; zug(); }
+  erdeNeu() { this.bkarte = null; for (const [n, x, z] of this.gel.holeNeu()) this.sz.land.setze(n, this.gel.netz(x, z)); this.male(); }
+  /** Boden unter einem Ort: Gelände oder ein Teil. hoch: ab welcher Höhe gesucht wird */
+  bodenbei(hoch, teile = true) {
+    const sz = this.sz; this.bkarte ??= new Boden([...sz.land.st.values()].map(c => c.d), ERDE); const f = (x, z) => { let e = this.bkarte.treffer(x, z, hoch), t = teile ? sz.strahl3([x, hoch, z], [0, -1, 0], { keineErde: true }) : null; if (t && (t.t.deck < .5 || t.t.form === 14 || t.t.form === 15 || e && t.p[1] <= e.y)) t = null; if (t) e = { y: t.p[1], n: t.n, stoff: null }; if (!e) return null; e.wasser = sz.land.wasser(x, z); return e; };
+    f.ufer = (x, z, y) => { for (const [a, b] of [[7, 0], [-7, 0], [0, 7], [0, -7], [4, 4], [-4, -4], [4, -4], [-4, 4]]) { const w = sz.land.wasser(x + a, z + b); if (w !== null && w > y - 2.2) return true; } return false; }; return f;
+  }
+  /** pinsel: {art: 'pflanzen', r, arten: Set, dichte, gross, hang, modus: 'malen' | 'einzeln' | 'weg'} */
+  pflanzAnfang(h) {
+    this.beet ??= new Beet(this.P.pflanzen); this.stift = h; const { modus } = this.pinsel; if (modus === 'einzeln') { const o = this.pinsel, L = [...o.arten], art = L[Math.floor(Math.random() * L.length)]; if (art) { const s = ARTEN[art].s; this.beet.dazu(art, { x: h.p[0], y: h.p[1] - (1 - h.n[1]) * .5, z: h.p[2], w: Math.random() * 6.283, s: (s[0] + Math.random() * (s[1] - s[0])) * o.gross, nx: o.hang ? h.n[0] : 0, nz: o.hang ? h.n[2] : 0 }); } this.beetNeu(); return; }
+    const zug = () => { if (!this.stift || this.tot) return; const o = this.pinsel, p = this.stift.p; if (o.modus === 'weg') this.beet.weg(p, o.r, o.nurdiese ? o.arten : null); else streue(this.beet, imKreis(p, o.r, o.dichte, .16), this.bodenbei(p[1] + o.r + 4), { arten: o.arten, gross: o.gross, hang: o.hang }); this.beetNeu(); this.uhr = setTimeout(zug, 80); }; zug();
+  }
+  beetNeu() { for (const a of this.beet.neu) this.sz.pfl.arten(a, this.beet.M.get(a) || []); this.beet.neu.clear(); this.male(); }
+  beetFertig() { this.ptext = this.P.pflanzen = this.beet.text(); this.sz.pfl.text = this.ptext; this.male(3); this.an.fertig(); }
+  pinselEnde() { clearTimeout(this.uhr); this.stift = null; if (this.pinsel?.art === 'pflanzen') return this.beetFertig(); this.sz.land.aus = false; this.sz.land.graeser(); this.gtext = this.P.gelaende = this.gel.leer() ? '' : this.gel.text(); this.male(); this.an.fertig(); }
 }
 export { T, istHandy };

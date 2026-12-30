@@ -2,6 +2,7 @@
 import { teil, ding, guiteil, gruppe, winkel } from './welt2.js';
 import { Gelaende } from '../engine/gelaende.js';
 import { setze } from './vorlagen2.js';
+import { ARTEN, Beet, lies, streue, imFeld } from './pflanzen.js';
 import { verrechne } from './schnitt.js';
 const T = (name, p, g, farbe = '#a3a2a5', o = {}) => teil({ name, p, g, farbe, ...o });
 const neue = P => P.teile.filter(t => !/^(Baseplate|SpawnLocation)$/.test(t.name)), hell = P => P.zeit ?? 14, art = (P, a) => P.dinge.filter(d => d.art === a);
@@ -54,6 +55,19 @@ Ein **Point Light** leuchtet in alle Richtungen. Es gehört an ein Teil. Damit a
   { id: 'b-landschaft', t: 'Hügel und Wasser', s: 'Gelände formen', text: `Mit dem **Gelände** machst du Berge, Täler und Seen. „Erzeugen“ baut eine ganze Landschaft auf einmal. Mit dem Pinsel hebst und senkst du den Boden danach selbst.
 
 **Aufgabe:** Erzeuge eine Landschaft mit Wasser und pflanze mindestens 3 Bausätze hinein, zum Beispiel Bäume.`, tipp: 'Bausätze stehen in derselben Liste wie die Teile.', weg: 'Oben „Gelände“ öffnen, eine Art wählen, Wasser anschalten, Erzeugen. Dann drei Bäume aus den Bausätzen setzen.', mach(P) { const g = new Gelaende(); g.erzeuge('huegel', 7, 1, true); P.gelaende = g.text(); let n = 0; for (let i = 0; i < 300 && n < 7; i++) { const x = (i * 37 % 90) - 45, z = -10 - (i * 53 % 80), y = g.hoehe(x, z) ?? 0; if (y > 2.5) { setze(P, n % 2 ? 'baum' : 'tanne', [x, y - .4, z], i * 40 % 360); n++; } } const y0 = g.hoehe(0, 0) ?? 0; for (const t of P.teile) if (t.form === 'start') t.p[1] = Math.max(y0, 0) + .6; }, pruef: [['welt', 'Es gibt Gelände', P => (P.gelaende || '').length > 100], ['welt', 'Es gibt Wasser', P => { const g = Gelaende.lies(P.gelaende); return g.w.some(x => x > 0); }], ['welt', 'Mindestens 3 Bausätze oder Gruppen', P => P.gruppen.length >= 3]] },
+  { id: 'b-wald', t: 'Wald pflanzen', s: 'Mit dem Pinsel malen', o: { formen: [] }, foto: { von: [.2, .95, 1], weit: 92, mitte: [0, 0, -12] }, text: { lua: `Einen Wald stellst du nicht Baum für Baum auf. Mit dem **Pflanzen-Pinsel** wählst du Arten aus und ziehst über den Boden. Die Pflanzen drehen sich zufällig, sind verschieden groß und wachsen nicht ineinander.
+
+- **Dichte:** wie viele auf einmal wachsen
+- **Einzeln:** jeder Klick setzt genau eine Pflanze
+- **Radieren:** nimmt im Kreis alles wieder weg
+
+**Aufgabe:** Pflanze mindestens 40 Bäume und nimm dazu mindestens 3 verschiedene Arten. Rund um den Startpunkt bleibt ein Platz von 10 Studs frei.`, cpp: `Einen Wald stellst du nicht Baum für Baum auf. Im **Foliage-Modus** wählst du Arten aus und ziehst über den Boden. Unreal zeichnet alle Bäume einer Art auf einmal (Instancing), deshalb bleibt das Spiel schnell.
+
+- **Density:** wie viele auf einmal wachsen
+- **Single:** jeder Klick setzt genau eine Pflanze
+- **Erase:** nimmt im Kreis alles wieder weg
+
+**Aufgabe:** Pflanze mindestens 40 Bäume und nimm dazu mindestens 3 verschiedene Arten. Rund um den PlayerStart bleibt ein Platz von 250 cm frei.` }, tipp: { lua: 'Reiter „Gelände“, dann „Pflanzen“. Steht am Startpunkt ein Baum, nimm „Radieren“.', cpp: 'Oben auf „Foliage“. Steht am PlayerStart ein Baum, nimm „Erase“.' }, weg: 'Laubbaum, Tanne und Busch auswählen, Pinsel auf 25 stellen und einmal im Kreis um den Start malen.', mach(P) { const s = P.teile.find(o => o.form === 'start'), x = s ? s.p[0] : 0, z = s ? s.p[2] : 0, B = new Beet(''); let k = 91; const r = () => (k = k * 16807 % 2147483647) / 2147483647; streue(B, imFeld([x - 62, z - 78], [x + 62, z + 30], .85), (a, b) => (Math.hypot(a - x, b - z) < 17 ? null : { y: 0, n: [0, 1, 0], stoff: 'Grass', wasser: null }), { arten: ['baum', 'tanne', 'birke', 'fels', 'busch', 'farn', 'blumen'], rand: r }); P.pflanzen = B.text(); }, pruef: [['welt', 'Mindestens 40 Bäume', P => [...lies(P.pflanzen || '')].reduce((n, [a, L]) => n + (ARTEN[a].gr === 'baeume' ? L.length : 0), 0) >= 40], ['welt', 'Mindestens 3 Arten', P => [...lies(P.pflanzen || '')].filter(([, L]) => L.length).length >= 3], ['welt', 'Am Startpunkt ist Platz', P => { const s = P.teile.find(o => o.form === 'start'); return !!s && ![...lies(P.pflanzen || '').entries()].some(([a, L]) => ARTEN[a].k && L.some(p => Math.hypot(p.x - s.p[0], p.z - s.p[2]) < 10)); }]] },
   { id: 'b-pendel', t: 'Pendel am Seil', s: 'Seil zwischen zwei Teilen', bilder: 100, teile: () => [T('Balken', [0, 18, -16], [10, 1, 1], '#6b4426', { mat: 'Wood' }), T('Gewicht', [8, 14, -16], [4, 4, 4], '#30343a', { form: 'kugel', anker: false, mat: 'Metal' })], text: `Ein **Seil** hält zwei Teile zusammen, lässt sie aber frei schwingen. Es ist nur straff, wenn die Teile so weit weg sind, wie das Seil lang ist.
 
 **Aufgabe:** Hänge das Gewicht mit einem Seil an den Balken. Beim Spielen soll es schwingen und nicht auf den Boden fallen.`, tipp: 'Das Seil muss kürzer als 15 Studs (375 cm) sein, sonst berührt das Gewicht den Boden.', weg: 'Balken und Gewicht auswählen, Gelenk, Seil. Länge auf etwa 10 Studs stellen.', mach(P) { const id = n => P.teile.find(t => t.name === n).id; P.dinge.push(ding('RopeConstraint', id('Balken'), { B: id('Gewicht'), Length: 10, ort: [0, -.5, 0], Thickness: .3, Color: '#d8c9a8' })); }, pruef: [['welt', 'Es gibt ein Seil', P => art(P, 'RopeConstraint').length > 0], ['lauf', 'Das Gewicht hängt in der Luft', { lua: 'workspace.Gewicht.Position.Y > 2.6', cpp: 'Akteur(TEXT("Gewicht"))->GetActorLocation().Z > 65.f' }]] },
