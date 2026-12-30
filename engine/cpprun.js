@@ -26,9 +26,19 @@ onmessage = async ev => {
     tag: (u, h) => { stud = true; ops.push(['tag', u, h, 100000, '#cfe0ee', '#888888']); }, weg: id => { stud = true; ops.push(['x', id]); }, teil: (id, form, x, y, z, a, b, c, d, sx, sy, sz, f, mat, deck, licht, lf, kopf) => { stud = true; ops.push(['o', id, form, x, y, z, a, b, c, d, sx, sy, sz, hex(f).slice(0, 7), deck, mat, 0, null, null, kopf ? 'G' : licht > 0 ? `L,${hex(lf).slice(0, 7)},${licht},2` : '']); },
     pix: (id, p, w, h) => { ops.push(['px', id, w, h, u8().slice(p, p + w * h * 4)]); }, img: (id, sx, sy, sw, sh, x, y, w, h, r, c) => { ops.push(['i', id, sx, sy, sw, sh, x, y, w, h, r, (c >>> 24) / 255]); }, beep: (f, d) => { ops.push(['snd', f, d]); },
   };
+  // Studio mit neuer Physik (engine/ue): Befehle und Fragen als Text, Lagen als Zahlen
+  let PH = null, M = null, antwort = new Uint8Array(0), zahlen = null, bildzeilen = '', geos = []; const store = o.store || {}, gib = s => { antwort = e8.encode(s || ''); return antwort.length; };
+  const neuePhysik = () => { const alt = PH; PH = new M.LuaPhysik(o.welt || {}); if (alt?.g) { const da = new Set(PH.ops.filter(x => x[0] === 'gl').map(x => x[1])); for (const nr of alt.g.nummern()) if (!da.has(nr)) PH.ops.unshift(['gl', nr, null]); } };
+  Object.assign(kl, {
+    ph: p => { const s = cstr(p); if (s === 'neu') { neuePhysik(); return 0; } return gib(PH.mache(s)); }, phant: p => { u8().set(antwort, p); }, schritt: d => { zahlen = PH.schrittZahlen(d); return zahlen.length / 14; }, lagen: p => { new Float32Array(mem.buffer, p, zahlen.length).set(zahlen); }, ereig: () => gib(PH.schrittEreignisse()),
+    rbx: p => { bildzeilen += cstr(p); }, klicks: () => gib(k.events().map(e => e.join('\t')).join('\n')), sichern: (n, s) => { const a = cstr(n), b = cstr(s); store[a] = b; if (!o.test) postMessage({ t: 'store', n: a, s: b }); }, laden: n => gib(store[cstr(n)] || ''), uhr: () => k.date() / 1000,
+    geo: (nr, p, n, z) => { geos.push(['geo', nr, new Float32Array(mem.buffer.slice(p, p + z * 12)), new Float32Array(mem.buffer.slice(n, n + z * 12))]); },
+  });
+  const endeAlt = kl.end; kl.end = () => { if (!PH) return endeAlt(); const zwei = ops; const r = k.frame([['rbx', bildzeilen, 1], ...PH.frame(), ...geos, ...zwei]); bildzeilen = ''; ops = []; geos = []; if (r === 0) { ended = true; throw new Exit(0); } dt = r; };
   let err = null, code = 0; const need = WebAssembly.Module.imports(o.module), imp = { wasi_snapshot_preview1: new Proxy(wasi, { get: (t, p) => t[p] || (() => 52) }), kl };
   for (const n of need) if (n.module === 'wasi_snapshot_preview1' && !wasi[n.name]) wasi[n.name] = () => 52;
+  if (need.some(n => n.module === 'kl' && n.name === 'ph')) { stud = true; const [m, w] = await Promise.all([import('./luaphysik.js'), fetch(new URL('../vendor/rapier.wasm', import.meta.url)).then(r => r.arrayBuffer())]); M = m; await M.ladePhysik(w); neuePhysik(); }
   try { const inst = await WebAssembly.instantiate(o.module, imp); mem = inst.exports.memory; k.t0 = k.last = performance.now(); inst.exports._start(); }
   catch (x) { if (x instanceof Exit) code = x.code; else if (!(x instanceof Halt)) err = errOut.trim() || String(x.message || x); }
-  if (err === null && code && errOut.includes('assertion')) err = errOut.trim(); if (!ended && ops.length && !o.test) postMessage({ t: 'f', ops }); if (o.test && ops.length && !ended) k.frames.push(ops); k.flush(); postMessage({ t: 'ende', out: k.out, err, code, frames: o.test ? k.frames : null, win });
+  if (err === null && code && errOut.includes('assertion')) err = errOut.trim(); if (!ended && ops.length && !o.test && !PH) postMessage({ t: 'f', ops }); if (o.test && ops.length && !ended && !PH) k.frames.push(ops); k.flush(); postMessage({ t: 'ende', out: k.out, err, code, frames: o.test ? k.frames : null, win });
 };
