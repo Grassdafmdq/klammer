@@ -62,6 +62,8 @@ export class Sicht {
   vonNr(n) { return this.um?.get(Math.floor(n / K)) || null; }
   num(id) { let n = this.nr.get(id); if (!n) { n = this.zahl++; this.nr.set(id, n); (this.um ??= new Map()).set(n, id); } return n * K; }
   /** Stelle in der Bildmitte, auf die etwas Neues gestellt wird */
+  /** Kamera auf einen Punkt richten */
+  schau(p, weit = 40, gier = .6, neig = -.45) { this.gier = gier; this.neig = neig; this.weit = weit; this.pos.set(...p).addScaledVector(this.vorn(), -weit); this.male(4); }
   mitte(uv = [.5, .58]) { const h = this.sz.strahl(...uv); if (h && h.d < 260) return h.p.map((v, i) => (i === 1 ? rd(v) : Math.round(v))); const z = this.ziel(); return [Math.round(z.x), Math.max(0, rd(z.y)), Math.round(z.z)]; }
   // Welt zeigen -----------------------------------------------------------------------------------------------------------
   zeig(P, sel) {
