@@ -674,6 +674,45 @@ local p = Instance.new("ParticleEmitter")
 p.Enabled = false
 p.Parent = teil
 p:Emit(50)
+## NumberSequence.new({...}) | Wert über die Lebenszeit eines Teilchens. 0 ist der Anfang, 1 das Ende
+local p = Instance.new("ParticleEmitter")
+p.Size = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.2),
+	NumberSequenceKeypoint.new(0.3, 2),
+	NumberSequenceKeypoint.new(1, 0),
+})
+p.Transparency = NumberSequence.new(0, 1)
+p.Parent = teil
+## ColorSequence.new({...}) | Farbe über die Lebenszeit, mit so vielen Farben, wie du willst
+local p = Instance.new("ParticleEmitter")
+p.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+	ColorSequenceKeypoint.new(0.5, Color3.new(1, 0.6, 0)),
+	ColorSequenceKeypoint.new(1, Color3.new(1, 0, 0)),
+})
+p.Parent = teil
+## emitter.Shape | Woher die Teilchen kommen: Box, Sphere, Cylinder oder Disc. Mit ShapeStyle Surface nur vom Rand
+local p = Instance.new("ParticleEmitter")
+p.Shape = Enum.ParticleEmitterShape.Sphere
+p.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+p.Parent = teil
+## emitter.Acceleration, Drag, SpreadAngle | Schwerkraft, Luftwiderstand und Streuung in Grad
+local p = Instance.new("ParticleEmitter")
+p.Acceleration = Vector3.new(0, -30, 0)
+p.Drag = 1.5
+p.SpreadAngle = Vector2.new(40, 40)
+p.Parent = teil
+## Effekte.Name:Play(ort) | Spielt einen Effekt aus dem Effekt-Editor ab. Fertige wie Explosion gehen auch
+local Effekte = require(game:GetService("ReplicatedStorage"):WaitForChild("Effekte"))
+Effekte.Explosion:Play(teil.Position)
+## Effekte.Name:Play(ort, { Skala = 2, Color = farbe }) | Derselbe Effekt größer oder in einer anderen Farbe
+local Effekte = require(game:GetService("ReplicatedStorage"):WaitForChild("Effekte"))
+Effekte.Magic:Play(teil.Position, { Skala = 2, Color = Color3.fromRGB(80, 160, 255) })
+## Effekte.Name:Attach(teil) | Macht einen Effekt an einem Teil fest. Stop schaltet ihn aus
+local Effekte = require(game:GetService("ReplicatedStorage"):WaitForChild("Effekte"))
+local feuer = Effekte.Fire:Attach(teil)
+task.wait(1)
+feuer:Stop()
 ## Trail | Leuchtspur hinter etwas Bewegtem
 local spur = Instance.new("Trail")
 spur.Attachment0 = Instance.new("Attachment", teil)

@@ -70,7 +70,7 @@ export class Sicht {
   mitte(uv = [.5, .58]) { const h = this.sz.strahl(...uv); if (h && h.d < 260) return h.p.map((v, i) => (i === 1 ? rd(v) : Math.round(v))); const z = this.ziel(); return [Math.round(z.x), Math.max(0, rd(z.y)), Math.round(z.z)]; }
   // Welt zeigen -----------------------------------------------------------------------------------------------------------
   zeig(P, sel) {
-    this.P = P; const da = new Set(), modell = id => P.modelle.find(m => m.id === id), sz = this.sz; this.hoch ??= new Map(); sz.matte(P.mats); sz.bildkn(P.bilder); sz.auffrisch = (sz.auffrisch || 0) + 1;
+    this.P = P; const da = new Set(), modell = id => P.modelle.find(m => m.id === id), sz = this.sz; this.hoch ??= new Map(); sz.effektwelt(P.lang, P.cm, P.effekte); sz.matte(P.mats); sz.bildkn(P.bilder); sz.auffrisch = (sz.auffrisch || 0) + 1;
     for (const o of P.teile) {
       da.add(o.id); const s = JSON.stringify([this.ue && o.x ? 1 : 0, o.neg, o.nurfarbe, o.form, o.p, o.g, o.r, o.farbe, o.mat, o.durch, o.glanz, o.schatten, o.vorlage, o.x, o.attr, o.farbe2, o.haut, o.modell, o.clip, this.aus?.has(o.id), o.modell && sz.vorl.has(modell(o.modell)?.nr)]); if (this.sig.get(o.id) === s) continue; this.sig.set(o.id, s); const n = this.num(o.id); let L = this.aus?.has(o.id) ? [] : stuecke(this.ue || !o.x ? o : { ...o, x: null }, modell); if (!L.length) L = [{ form: 0, p: o.p, q: quat(o.r), s: o.g, deck: 0, farbe: '#000000' }]; L.forEach((t, i) => sz.teil(n + i, { schatten: true, ...t })); const alt = this.hoch.get(o.id) || 0; for (let i = L.length; i < alt; i++) sz.loesche(n + i); this.hoch.set(o.id, L.length); if (o.form === 'modell') sz.animiere(n, o.clip || '', true, 1);
     }

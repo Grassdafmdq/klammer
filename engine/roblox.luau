@@ -269,7 +269,7 @@ function METH.GetDescendants(o) local r = {}; local function g(x) for _, c in D[
 function METH.FindFirstChildOfClass(o, k) for _, c in D[o].C do if D[c].K == k then return c end end return nil end
 function METH.FindFirstChildWhichIsA(o, k) for _, c in D[o].C do if KLASSEN[D[c].K].ist[k] then return c end end return nil end
 function METH.FindFirstAncestor(o, n) local p = D[o].Parent; while p do if D[p].P.Name == n then return p end; p = D[p].Parent end return nil end
-function METH.FindFirstAncestorOfClass(o, n) local p = D[o].Parent; while p do if D[p].K == n then return p end; p = D[p].Parent end return nil end; METH.FindFirstAncestorWhichIsA = METH.FindFirstAncestorOfClass
+function METH.FindFirstAncestorOfClass(o, n) local p = D[o].Parent; while p do if D[p].K == n then return p end; p = D[p].Parent end return nil end; function METH.FindFirstAncestorWhichIsA(o, n) local p = D[o].Parent; while p do if KLASSEN[D[p].K].ist[n] then return p end; p = D[p].Parent end return nil end
 function METH.IsA(o, k) return KLASSEN[D[o].K].ist[k] == true end; function METH.IsDescendantOf(o, a) return unter(o, a) end; function METH.IsAncestorOf(o, a) return unter(a, o) end; function METH.GetFullName(o) return pfad(o) end
 function METH.Destroy(o) if o == nil then error("missing argument #1", 2) end; local d = D[o]; feuer(d.S.Destroying); for _, c in table.clone(d.C) do METH.Destroy(c) end; if d.Parent then setzeEltern(o, nil) end; d.tot = true; for _, s in d.S do s.l = {} end end; METH.Remove = METH.Destroy
 function METH.ClearAllChildren(o) for _, c in table.clone(D[o].C) do METH.Destroy(c) end end

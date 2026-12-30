@@ -607,8 +607,54 @@ public:
 };
 ## UGameplayStatics::PlaySoundAtLocation(Welt, Ton, Ort) | Spielt einen Ton an einer Stelle
 UGameplayStatics::PlaySoundAtLocation(GetWorld(), LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Coin")), GetActorLocation());
-## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle: NS_Fire, NS_Smoke, NS_Sparkles, NS_Explosion
+## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle. Vor dem Namen steht NS_, auch bei deinen eigenen
 UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Explosion")), GetActorLocation());
+## UNiagaraFunctionLibrary::SpawnSystemAttached(...) | Effekt, der an einem Bauteil hängt und mitfliegt
+UNiagaraComponent* Feuer = UNiagaraFunctionLibrary::SpawnSystemAttached(
+    LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Fire")), GetRootComponent(), NAME_None,
+    FVector(0.f, 0.f, 50.f), FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, false);
+UE_LOG(LogTemp, Display, TEXT("%s"), *Feuer->GetName());
+## Niagara->SetVariableLinearColor(TEXT("User.Color"), Farbe) | Färbt einen Effekt um
+UNiagaraComponent* Zauber = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Magic")), GetActorLocation());
+Zauber->SetVariableLinearColor(TEXT("User.Color"), FLinearColor(0.1f, 0.4f, 1.f));
+## Niagara->SetVariableFloat(TEXT("User.Scale"), 2.f) | Größe. User.SpawnRate ändert die Menge pro Sekunde
+UNiagaraComponent* Regen = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Sparkle")), GetActorLocation());
+Regen->SetVariableFloat(TEXT("User.Scale"), 2.f);
+Regen->SetVariableFloat(TEXT("User.SpawnRate"), 60.f);
+## Niagara->Deactivate(), Activate(true) | Effekt ausschalten und von vorn starten
+UNiagaraComponent* Rauch = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Smoke")), GetActorLocation());
+Rauch->Deactivate();
+Rauch->Activate(true);
+UE_LOG(LogTemp, Display, TEXT("%d"), Rauch->IsActive() ? 1 : 0);
+##K UNiagaraComponent | Effekt als festes Bauteil. OnSystemFinished meldet, wenn er zu Ende ist
+UCLASS()
+class ARakete : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    ARakete()
+    {
+        Knall = CreateDefaultSubobject<UNiagaraComponent>(TEXT("Knall"));
+        RootComponent = Knall;
+        Knall->SetAsset(LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Fireworks")));
+    }
+
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        Knall->OnSystemFinished.AddDynamic(this, &ARakete::Fertig);
+    }
+
+    UFUNCTION()
+    void Fertig(UNiagaraComponent* Komponente)
+    {
+        UE_LOG(LogTemp, Display, TEXT("Vorbei"));
+        Destroy();
+    }
+
+    UPROPERTY(VisibleAnywhere) UNiagaraComponent* Knall;
+};
 # Filme aus dem Sequencer
 ## LoadObject<ULevelSequence>(nullptr, Pfad) | Holt einen Film. Der Pfad ist /Game/Cinematics/LS_ und der Name
 ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
