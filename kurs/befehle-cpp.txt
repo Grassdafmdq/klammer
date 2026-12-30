@@ -609,6 +609,65 @@ public:
 UGameplayStatics::PlaySoundAtLocation(GetWorld(), LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Coin")), GetActorLocation());
 ## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle: NS_Fire, NS_Smoke, NS_Sparkles, NS_Explosion
 UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Explosion")), GetActorLocation());
+# Filme aus dem Sequencer
+## LoadObject<ULevelSequence>(nullptr, Pfad) | Holt einen Film. Der Pfad ist /Game/Cinematics/LS_ und der Name
+ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
+UE_LOG(LogTemp, Display, TEXT("%s"), *Film->GetName());
+## CreateLevelSequencePlayer(Welt, Film, Einstellungen, Akteur) | Macht einen Player für den Film. Mit ihm spielst du ihn ab
+ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
+ALevelSequenceActor* Akteur = nullptr;
+ULevelSequencePlayer* Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), Film, FMovieSceneSequencePlaybackSettings(), Akteur);
+Spieler->Play();
+## FMovieSceneSequencePlaybackSettings | Wie oft, wie schnell, und darf der Spieler dabei laufen?
+FMovieSceneSequencePlaybackSettings Wie;
+Wie.LoopCount.Value = 2;          // danach noch zweimal, -1 heißt immer weiter
+Wie.PlayRate = 1.5f;
+Wie.bDisableMovementInput = true;
+ALevelSequenceActor* Akteur = nullptr;
+ULevelSequencePlayer* Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film")), Wie, Akteur);
+Spieler->Play();
+## Spieler->PlayReverse(), Pause(), Stop() | Rückwärts, anhalten, zurück an den Anfang
+ALevelSequenceActor* Akteur = nullptr;
+ULevelSequencePlayer* Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film")), FMovieSceneSequencePlaybackSettings(), Akteur);
+Spieler->PlayReverse();
+Spieler->Pause();
+UE_LOG(LogTemp, Display, TEXT("%d"), Spieler->IsPaused() ? 1 : 0);
+Spieler->Stop();
+## Spieler->GetCurrentTime(), GetDuration(), SetPlayRate(x) | Wo steht der Film, wie lang ist er, wie schnell läuft er?
+ALevelSequenceActor* Akteur = nullptr;
+ULevelSequencePlayer* Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film")), FMovieSceneSequencePlaybackSettings(), Akteur);
+Spieler->SetPlayRate(0.5f);
+UE_LOG(LogTemp, Display, TEXT("%.1f von %.1f Sekunden"), Spieler->GetCurrentTime().AsSeconds(), Spieler->GetDuration().AsSeconds());
+Spieler->Play();
+##K OnFinished und Marken | OnFinished kommt am Ende. Eine Marke ruft die UFUNCTION auf, die genauso heißt
+#include "LevelSequence.h"
+#include "LevelSequencePlayer.h"
+#include "LevelSequenceActor.h"
+
+UCLASS()
+class AVorhang : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY() ULevelSequencePlayer* Spieler = nullptr;
+
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        ALevelSequenceActor* Akteur = nullptr;
+        ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
+        Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), Film, FMovieSceneSequencePlaybackSettings(), Akteur);
+        Spieler->OnFinished.AddDynamic(this, &AVorhang::Vorbei);
+        Spieler->Play();
+    }
+
+    UFUNCTION()
+    void Jetzt() { UE_LOG(LogTemp, Display, TEXT("Marke erreicht")); }
+
+    UFUNCTION()
+    void Vorbei() { UE_LOG(LogTemp, Display, TEXT("Film vorbei")); }
+};
 # Figur und Steuerung
 ##K ACharacter | Figur mit Beinen: läuft, springt, fällt
 UCLASS()

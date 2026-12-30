@@ -1,5 +1,5 @@
 // Vorlagen, fertige Verhalten und Bausätze fürs Studio, jeweils in Luau und in C++ im Unreal-Stil.
-import { teil, ding, boden, start, neu, gruppe, neueId } from './welt2.js';
+import { teil, ding, boden, start, neu, gruppe, neueId, matkennung } from './welt2.js'; import * as Film from './film.js';
 import { Gelaende } from '../engine/gelaende.js'; import { bewachse } from './pflanzen.js';
 const S = (an, name, code, art = 'script') => ({ id: neueId('s'), an, art, name, code: code.trim() + '\n' }), C = (name, code) => ({ id: neueId('c'), name, code: code.trim() + '\n' }), KOPF = '#include "CoreMinimal.h"\n#include "GameFramework/Actor.h"\n';
 /** kurze Klasse für ein Verhalten */
@@ -817,6 +817,98 @@ end)`)] }; }],
 // Vorlagen -----------------------------------------------------------------------------------------------------------------
 const v = (P, id, n) => { const V = VERHALTEN.find(x => x.n === n); P.lua.push(S(id, V.k, V.lua)); const o = P.teile.find(t => t.id === id); if (!P.cpp.some(c => c.name === V.k)) P.cpp.push(C(V.k, V.cpp(V.k))); o.klasse = 'A' + V.k; if (V.teil) Object.assign(o, V.teil, { farbe: o.farbe === '#a3a2a5' ? V.teil.farbe || o.farbe : o.farbe }); return o; };
 export const verhalten = v;
+/** Code, der einen Film aus der Zeitleiste startet. a: 'beruehr' oder 'taste'. Gibt das neue Skript der eingestellten Sprache zurück */
+export function filmstart(P, id, film, a) {
+  let o = P.teile.find(t => t.id === id); const spieler = Film.brauchtSpieler(film), ken = matkennung(film.name), taste = a === 'taste', w = Film.weg(P, id), einmal = spieler || film.schleife, kette = (i => { const L = [id]; while (i) { L.push(i); i = P.gruppen.find(g => g.id === i)?.an; } return L; })(o.gruppe), bewegt = film.spuren.some(s => s.was === 'p' && kette.includes(s.ziel)), wort = o.form === 'figur' ? '.Head' : o.form === 'auto' ? '.PrimaryPart' : '';
+  const kopf = `local ReplicatedStorage = game:GetService("ReplicatedStorage")\n${taste ? '' : 'local Players = game:GetService("Players")\n'}local Filme = require(ReplicatedStorage:WaitForChild("Filme"))\n\nlocal film = ${Film.luauName(film)}\nlocal teil = ${spieler ? w.code.replace(/:FindFirstChild\(/g, ':WaitForChild(') : 'script.Parent'}${wort}\n`;
+  const lua = kopf + (taste ? `
+local hinweis = Instance.new("ProximityPrompt")
+hinweis.ActionText = "Los"
+hinweis.ObjectText = teil.Name
+${bewegt ? `
+-- Der Film bewegt das Teil. Der Hinweis hängt deshalb an einem Punkt, der stehen bleibt.
+local punkt = Instance.new("Attachment")
+punkt.Parent = workspace.Terrain
+punkt.WorldPosition = teil.Position
+hinweis.Parent = punkt` : 'hinweis.Parent = teil'}
+${einmal ? `
+hinweis.Triggered:Connect(function()
+	if not film.IsPlaying then
+		film:Play()
+	end
+end)` : `
+-- einmal E spielt vorwärts, noch einmal E spielt zurück
+local vorwaerts = true
+hinweis.Triggered:Connect(function()
+	if vorwaerts then
+		film:Play()
+	else
+		film:PlayReverse()
+	end
+	vorwaerts = not vorwaerts
+end)`}` : spieler ? `
+teil.Touched:Connect(function(treffer)
+	if treffer.Parent == Players.LocalPlayer.Character and not film.IsPlaying then
+		film:Play()
+	end
+end)` : `
+teil.Touched:Connect(function(treffer)
+	local spieler = Players:GetPlayerFromCharacter(treffer.Parent)
+	if spieler and not film.IsPlaying then
+		film:Play()
+	end
+end)`), ls = S(spieler ? '@Spieler' : id, 'Film' + ken, (w.viele ? `-- Achtung: Es gibt mehrere Teile mit dem Namen ${o.name}. Gib diesem hier einen eigenen Namen.\n` : '') + lua, spieler ? 'lokal' : 'script'); if (spieler) ls.code = ls.code.replace(/kind\((.*), "(.*)", \d+\)/, '$1:WaitForChild("$2")'); P.lua.push(ls);
+  const k = 'Start' + ken.replace(/_/g, ''), n = P.cpp.some(c => c.name === k) ? frei2(P, k) : k; if (o.klasse || ['figur', 'auto', 'start'].includes(o.form)) { const b = teil('block', 'Auslöser ' + film.name, [...o.p], o.g.map(x => x + (taste ? 1 : 2)), '#ffd43b', { durch: 1, fest: false, gruppe: o.gruppe || '' }); b.r = [...o.r]; P.teile.push(b); o = b; } o.klasse = 'A' + n; const fest = o.fest !== false;
+  const c = C(n, akteur(n, `    UPROPERTY()\n    ULevelSequencePlayer* Spieler = nullptr;\n${taste ? UP('float', 'Reichweite', '350.f') + '\n    FVector Ort;\n' + (einmal ? '' : '    bool bVorwaerts = true;\n') + '\n' + TICK.replace('@', n) : ''}`, `
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_${ken}"));
+        ALevelSequenceActor* Akteur = nullptr;
+        Spieler = ULevelSequencePlayer::CreateLevelSequencePlayer(GetWorld(), Film, FMovieSceneSequencePlaybackSettings(), Akteur);
+${taste ? '        Ort = GetActorLocation();\n' : ''}    }
+
+${taste ? `    virtual void Tick(float DeltaTime) override
+    {
+        Super::Tick(DeltaTime);
+        APlayerController* PC = GetWorld()->GetFirstPlayerController();
+        const float Abstand = FVector::Dist(PC->GetPawn()->GetActorLocation(), Ort);
+        if (Abstand > Reichweite)
+        {
+            return;
+        }
+        GEngine->AddOnScreenDebugMessage(3, 0.1f, FColor::White, TEXT("E: ${film.name.replace(/[\\"]/g, '')}"));
+        if (PC->WasInputKeyJustPressed(EKeys::E))
+        {
+${einmal ? '            Spieler->Play();' : `            // einmal E spielt vorwärts, noch einmal E spielt zurück
+            if (bVorwaerts)
+            {
+                Spieler->Play();
+            }
+            else
+            {
+                Spieler->PlayReverse();
+            }
+            bVorwaerts = !bVorwaerts;`}
+        }
+    }` : fest ? `    // festes Teil: Zusammenstoß
+    virtual void NotifyHit(UPrimitiveComponent* MyComp, AActor* Other, UPrimitiveComponent* OtherComp, bool bSelfMoved, FVector HitLocation, FVector HitNormal, FVector NormalImpulse, const FHitResult& Hit) override
+    {
+        if (Cast<APawn>(Other) && !Spieler->IsPlaying())
+        {
+            Spieler->Play();
+        }
+    }` : `    // durchlässiges Teil: jemand geht hinein
+    virtual void NotifyActorBeginOverlap(AActor* Other) override
+    {
+        Super::NotifyActorBeginOverlap(Other);
+        if (Cast<APawn>(Other) && !Spieler->IsPlaying())
+        {
+            Spieler->Play();
+        }
+    }`}`, 'AActor', `${taste ? '#include "Engine/Engine.h"\n' : ''}#include "GameFramework/Pawn.h"\n#include "LevelSequence.h"\n#include "LevelSequencePlayer.h"\n#include "LevelSequenceActor.h"\n`)); P.cpp.push(c); return P.lang === 'cpp' ? c : ls;
+}
+const frei2 = (P, k) => { let i = 2; while (P.cpp.some(c => c.name === k + i)) i++; return k + i; };
 /** Bausatz an eine Stelle setzen */
 export function setze(P, name, p, r = 0) {
   const B = BAUSATZ[name][1](), c = Math.cos(r * Math.PI / 180), s = Math.sin(r * Math.PI / 180); for (const o of B.teile) { o.p = [p[0] + o.p[0] * c + o.p[2] * s, p[1] + o.p[1], p[2] - o.p[0] * s + o.p[2] * c].map(x => Math.round(x * 1000) / 1000); o.r = [o.r[0], o.r[1] + r, o.r[2]]; P.teile.push(o); } P.gruppen.push(...(B.gruppen || [])); P.dinge.push(...(B.dinge || [])); P.lua.push(...(B.lua || [])); for (const [id, n] of B.verhalten || []) v(P, id, n); return B;

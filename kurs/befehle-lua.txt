@@ -383,6 +383,49 @@ print(info.Time)
 local t = game:GetService("TweenService"):Create(teil, TweenInfo.new(0.3), { Transparency = 1 })
 t.Completed:Once(function() print("fertig") end)
 t:Play()
+## TweenService:GetValue(anteil, stil, richtung) | Rechnet einen Übergang selbst aus. 0 ist der Anfang, 1 das Ende
+local TweenService = game:GetService("TweenService")
+for i = 0, 1, 0.25 do
+	print(i, TweenService:GetValue(i, Enum.EasingStyle.Quad, Enum.EasingDirection.Out))
+end
+# Filme aus der Zeitleiste
+## require(ReplicatedStorage.Filme) | Alle Filme deiner Zeitleiste stecken in diesem Modul
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+for name, film in Filme do
+	print(name, film.Length .. " Sekunden")
+end
+## film:Play() | Spielt den Film ab der Stelle, an der er gerade steht
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film:Play()
+## film:PlayReverse() | Spielt rückwärts, zum Beispiel um eine Tür zu schließen
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film:Play()
+Filme.Film.Ended:Wait()
+Filme.Film:PlayReverse()
+## film:Pause(), film:Stop() | Pause hält an, Stop springt an den Anfang und gibt die Kamera zurück
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film:Play()
+task.wait(0.5)
+Filme.Film:Pause()
+print("Steht bei", Filme.Film.TimePosition)
+Filme.Film:Stop()
+## film.Ended | Meldet sich, wenn der Film vorbei ist
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film.Ended:Connect(function()
+	print("Film vorbei")
+end)
+Filme.Film:Play()
+## film:GetMarkerReachedSignal(name) | Meldet sich genau dann, wenn der Film an der Marke vorbeikommt
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film:GetMarkerReachedSignal("Jetzt"):Connect(function()
+	print("Marke erreicht")
+end)
+Filme.Film:Play()
+## film:AdjustSpeed(tempo), film.Looped | Schneller, langsamer oder als Schleife
+local Filme = require(game:GetService("ReplicatedStorage"):WaitForChild("Filme"))
+Filme.Film.Looped = true
+Filme.Film:AdjustSpeed(2)
+Filme.Film:Play()
 # Physik
 ## teil:ApplyImpulse(vektor) | Ein Stoß. Mit GetMass() wirkt er bei jedem Gewicht gleich
 teil.Anchored = false

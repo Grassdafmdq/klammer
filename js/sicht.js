@@ -23,21 +23,23 @@ export class Sicht {
   fit() { const w = this.host.clientWidth, h = this.host.clientHeight; if (w && h) { this.sz.fit(w, h); this.male(); } }
   male(n = 2) { this.dreck = Math.max(this.dreck, n); }
   tick() {
-    const j = performance.now(), dt = Math.min(.1, (j - this.letzt) / 1000); this.letzt = j; if (!this.host.clientWidth || document.hidden || this.ruht) return; this.fliege(dt); if (!this.echt && this.dreck <= 0) { this.lag = true; return; } if (this.lag) { this.sz.zuletzt = j - 16; this.lag = false; } this.dreck--; const q = this.lageKam(); this.sz.kamera(this.pos.toArray(), q, 60); this.gitter.position.set(Math.round(this.pos.x / 20) * 20, .02, Math.round(this.pos.z / 20) * 20); this.sz.bild(this.echt ? undefined : .016); this.ueber(); this.an.bild?.(this.sz);
+    const j = performance.now(), dt = Math.min(.1, (j - this.letzt) / 1000); this.letzt = j; if (!this.host.clientWidth || document.hidden || this.ruht) return; this.fliege(dt); if (!this.echt && this.dreck <= 0) { this.lag = true; return; } if (this.lag) { this.sz.zuletzt = j - 16; this.lag = false; } this.dreck--; const q = this.lageKam(), fk = this.filmkam; if (fk) this.sz.kamera(fk.p, fk.q, fk.fov); else this.sz.kamera(this.pos.toArray(), q, 60); this.gitter.position.set(Math.round(this.pos.x / 20) * 20, .02, Math.round(this.pos.z / 20) * 20); this.sz.bild(this.echt ? undefined : .016); this.ueber(); this.an.bild?.(this.sz);
   }
   // Kamera ------------------------------------------------------------------------------------------------------------
   lageKam() { const e = this.eu ??= new T.Euler(0, 0, 0, 'YXZ'); e.set(this.neig, this.gier, 0); return (this.kq ??= new T.Quaternion()).setFromEuler(e).toArray(); }
   vorn() { this.lageKam(); return new T.Vector3(0, 0, -1).applyQuaternion(this.kq); }
+  /** aus der Filmkamera aussteigen: von dort aus frei weiter */
+  freiKam(selbst) { const f = this.filmkam; if (!f) return; this.filmkam = null; const e = new T.Euler().setFromQuaternion(new T.Quaternion(...f.q), 'YXZ'); this.pos.set(...f.p); this.neig = kl(e.x, -1.55, 1.55); this.gier = e.y; this.lageKam(); if (selbst) this.an.kamfrei?.(); this.male(); }
   ziel() { return this.pos.clone().addScaledVector(this.vorn(), this.weit); }
-  umZiel(dx, dy) { const z = this.ziel(); this.gier -= dx * .006; this.neig = kl(this.neig - dy * .006, -1.55, 1.55); this.pos.copy(z).addScaledVector(this.vorn(), -this.weit); this.male(); }
-  blick(dx, dy) { this.gier -= dx * .004; this.neig = kl(this.neig - dy * .004, -1.55, 1.55); this.male(); }
-  schieb(dx, dy) { this.lageKam(); const k = this.weit * 1.15 / this.host.clientHeight; this.pos.add(new T.Vector3(-dx * k, dy * k, 0).applyQuaternion(this.kq)); this.male(); }
-  naeher(f) { const z = this.ziel(), w = kl(this.weit * f, 1.5, 900); if (f < 1 && this.weit <= 3) { this.pos.addScaledVector(this.vorn(), 1.5); } else { this.weit = w; this.pos.copy(z).addScaledVector(this.vorn(), -w); } this.male(); }
+  umZiel(dx, dy) { this.freiKam(1); const z = this.ziel(); this.gier -= dx * .006; this.neig = kl(this.neig - dy * .006, -1.55, 1.55); this.pos.copy(z).addScaledVector(this.vorn(), -this.weit); this.male(); }
+  blick(dx, dy) { this.freiKam(1); this.gier -= dx * .004; this.neig = kl(this.neig - dy * .004, -1.55, 1.55); this.male(); }
+  schieb(dx, dy) { this.freiKam(1); this.lageKam(); const k = this.weit * 1.15 / this.host.clientHeight; this.pos.add(new T.Vector3(-dx * k, dy * k, 0).applyQuaternion(this.kq)); this.male(); }
+  naeher(f) { this.freiKam(1); const z = this.ziel(), w = kl(this.weit * f, 1.5, 900); if (f < 1 && this.weit <= 3) { this.pos.addScaledVector(this.vorn(), 1.5); } else { this.weit = w; this.pos.copy(z).addScaledVector(this.vorn(), -w); } this.male(); }
   fliege(dt) {
-    const s = this.tasten; if (!s.size) return; const k = c => (s.has(c) ? 1 : 0), x = k('d') - k('a'), z = k('s') - k('w'), y = k('e') - k('q'); if (!x && !y && !z) return; this.eil = Math.min(4, (this.eil || 1) + dt * 1.2); this.lageKam(); this.pos.add(new T.Vector3(x, 0, z).applyQuaternion(this.kq).add(new T.Vector3(0, y, 0)).multiplyScalar((s.has('shift') ? .25 : 1) * 32 * (this.flug || 1) * this.eil * dt)); this.male();
+    const s = this.tasten; if (!s.size) return; const k = c => (s.has(c) ? 1 : 0), x = k('d') - k('a'), z = k('s') - k('w'), y = k('e') - k('q'); if (!x && !y && !z) return; this.freiKam(1); this.eil = Math.min(4, (this.eil || 1) + dt * 1.2); this.lageKam(); this.pos.add(new T.Vector3(x, 0, z).applyQuaternion(this.kq).add(new T.Vector3(0, y, 0)).multiplyScalar((s.has('shift') ? .25 : 1) * 32 * (this.flug || 1) * this.eil * dt)); this.male();
   }
-  hin(L) { L = L.filter(Boolean); if (!L.length) return; const [a, b] = kasten(L), m = a.map((v, i) => (v + b[i]) / 2), r = Math.max(2, Math.hypot(...a.map((v, i) => b[i] - v)) / 2); this.weit = Math.min(500, r * 2.1 + 4); this.pos.set(...m).addScaledVector(this.vorn(), -this.weit); this.male(); }
-  richtung(n) { const z = this.ziel(), [g, k] = { oben: [0, -1.5507], vorn: [Math.PI, 0], hinten: [0, 0], rechts: [Math.PI / 2, 0], links: [-Math.PI / 2, 0], schraeg: [.6, -.5] }[n]; this.gier = g; this.neig = k; this.pos.copy(z).addScaledVector(this.vorn(), -this.weit); this.male(); }
+  hin(L) { this.freiKam(1); L = L.filter(Boolean); if (!L.length) return; const [a, b] = kasten(L), m = a.map((v, i) => (v + b[i]) / 2), r = Math.max(2, Math.hypot(...a.map((v, i) => b[i] - v)) / 2); this.weit = Math.min(500, r * 2.1 + 4); this.pos.set(...m).addScaledVector(this.vorn(), -this.weit); this.male(); }
+  richtung(n) { this.freiKam(1); const z = this.ziel(), [g, k] = { oben: [0, -1.5507], vorn: [Math.PI, 0], hinten: [0, 0], rechts: [Math.PI / 2, 0], links: [-Math.PI / 2, 0], schraeg: [.6, -.5] }[n]; this.gier = g; this.neig = k; this.pos.copy(z).addScaledVector(this.vorn(), -this.weit); this.male(); }
   // Eingaben ------------------------------------------------------------------------------------------------------------
   uv(e) { const r = this.c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
   eingabe() {
@@ -45,7 +47,7 @@ export class Sicht {
     c.addEventListener('contextmenu', e => { e.preventDefault(); if (this.rk) this.an.menue?.(e, this.trefferId(e)); });
     c.addEventListener('pointerdown', e => {
       c.focus({ preventScroll: true }); f.set(e.pointerId, [e.clientX, e.clientY]); if (this.t.dragging) { art = null; return; } try { c.setPointerCapture(e.pointerId); } catch { } ab = [e.clientX, e.clientY, performance.now()]; letzt = [e.clientX, e.clientY]; if (f.size === 2) { if (art === 'pinsel') this.pinselEnde(); if (art === 'flaeche') this.flaecheEnde(); art = 'zwei'; zoom = weite(); letzt = mitte(); return; }
-      if (e.button === 2) { art = 'blick'; this.rmb = true; this.rk = true; } else if (e.button === 1) { art = 'schieb'; e.preventDefault(); } else if (e.altKey) art = 'kreis'; else if (this.pinsel) { const h = this.erdpunkt(e); if (h && this.pinsel.art !== 'nichts') { art = 'pinsel'; this.pinselAnfang(h); } else art = 'kreis'; } else if (e.shiftKey && e.pointerType === 'mouse') { art = 'rahmen'; } else { const id = this.trefferId(e); art = this.modus === 'wahl' && id && this.sel.some(o => o.id === id) ? 'greifen' : 'kreis'; }
+      if (e.button === 2) { art = 'blick'; this.rmb = true; this.rk = true; } else if (e.button === 1) { art = 'schieb'; e.preventDefault(); } else if (e.altKey) art = 'kreis'; else if (this.pinsel) { const h = this.erdpunkt(e); if (h && this.pinsel.art !== 'nichts') { art = 'pinsel'; this.pinselAnfang(h); } else art = 'kreis'; } else if (e.shiftKey && e.pointerType === 'mouse') { art = 'rahmen'; } else { const id = this.trefferId(e); art = this.modus === 'wahl' && !this.gesperrt && id && this.sel.some(o => o.id === id) ? 'greifen' : 'kreis'; }
     });
     c.addEventListener('pointermove', e => {
       if (!f.size) { if (this.pinsel) this.ringZu(this.erdpunkt(e)); return; } if (!f.has(e.pointerId)) return; f.set(e.pointerId, [e.clientX, e.clientY]); if (!art) return; const m = art === 'zwei' ? mitte() : [e.clientX, e.clientY], dx = m[0] - letzt[0], dy = m[1] - letzt[1], weg = Math.hypot(m[0] - ab[0], m[1] - ab[1]) > 5; if (weg) this.rk = false; letzt = m;
@@ -64,7 +66,7 @@ export class Sicht {
   num(id) { let n = this.nr.get(id); if (!n) { n = this.zahl++; this.nr.set(id, n); (this.um ??= new Map()).set(n, id); } return n * K; }
   /** Stelle in der Bildmitte, auf die etwas Neues gestellt wird */
   /** Kamera auf einen Punkt richten */
-  schau(p, weit = 40, gier = .6, neig = -.45) { this.gier = gier; this.neig = neig; this.weit = weit; this.pos.set(...p).addScaledVector(this.vorn(), -weit); this.male(4); }
+  schau(p, weit = 40, gier = .6, neig = -.45) { this.freiKam(1); this.gier = gier; this.neig = neig; this.weit = weit; this.pos.set(...p).addScaledVector(this.vorn(), -weit); this.male(4); }
   mitte(uv = [.5, .58]) { const h = this.sz.strahl(...uv); if (h && h.d < 260) return h.p.map((v, i) => (i === 1 ? rd(v) : Math.round(v))); const z = this.ziel(); return [Math.round(z.x), Math.max(0, rd(z.y)), Math.round(z.z)]; }
   // Welt zeigen -----------------------------------------------------------------------------------------------------------
   zeig(P, sel) {
@@ -78,6 +80,11 @@ export class Sicht {
     const l = JSON.stringify(lichtwerte(P)); if (l !== this.lsig) { this.lsig = l; sz.lichtwerte(lichtwerte(P)); } if (this.gtext !== P.gelaende && !this.stift) { this.gtext = P.gelaende; this.bkarte = null; this.gel = P.gelaende ? Gelaende.lies(P.gelaende) : null; sz.land.leer(); if (this.gel) for (const n of this.gel.nummern()) sz.land.setze(n, this.gel.netz(n % 256, n >> 8)); this.gel?.holeNeu(); }
     if ((this.ptext || '') !== (P.pflanzen || '') && !this.stift) { this.ptext = P.pflanzen || ''; this.beet = null; sz.pfl.setze(this.ptext); }
     this.wahlSetzen(sel); this.symboleNeu(); this.male(4); setTimeout(() => this.male(3), 400);
+  }
+  /** schnell für die Zeitleiste: nur bewegte Teile, Lichter und Effekte neu zeichnen */
+  filmbild(T1, D, licht) {
+    const P = this.P, modell = id => P.modelle.find(m => m.id === id); for (const o of T1) { if (this.aus?.has(o.id)) continue; const n = this.num(o.id); stuecke(this.ue || !o.x ? o : { ...o, x: null }, modell).forEach((t, i) => this.sz.teil(n + i, { schatten: true, ...t })); this.sig.set(o.id, ''); }
+    for (const d of D) { const a = this.fxs.get(d.id), j = a && !this.aus?.has(d.an) && fx(d, id => this.num(id), P); if (!j) continue; if (j.ids) j.ids = [...Array(this.hoch.get(d.an) || 1)].map((_, i) => this.num(d.an) + i); this.sz.fx(a.n, j); a.s = ''; } if (licht) { this.sz.lichtwerte(licht); this.lsig = ''; } this.male();
   }
   /** Modelle nachladen: [[nr, vorlage]] */
   vorlagen(L) { for (const [n, v] of L) if (this.sz.vorl.get(n) !== v) this.sz.vorlage(n, v); if (this.P) this.zeig(this.P, this.selids || []); }
@@ -94,6 +101,7 @@ export class Sicht {
     const L = [], F = [], C = this.ue ? [1, .62, .1] : [.1, .62, 1], ecken = (p, q, g, f) => { const e = [...Array(8)].map((_, i) => { const v = qdreh(q, [(i & 1 ? .5 : -.5) * g[0], (i & 2 ? .5 : -.5) * g[1], (i & 4 ? .5 : -.5) * g[2]]); return [p[0] + v[0], p[1] + v[1], p[2] + v[2]]; }); for (const [a, b] of KANTEN) { L.push(...e[a], ...e[b]); F.push(...f, ...f); } };
     for (const o of this.sel.slice(0, 300)) ecken(o.p, quat(o.r), groesse(o).map(v => v + .04), C); if (this.sel.length > 1) { const [a, b] = kasten(this.sel); ecken(a.map((v, i) => (v + b[i]) / 2), [0, 0, 0, 1], a.map((v, i) => b[i] - v + .1), [.95, .95, .95]); }
     if (this.gelenke && this.P) { const s = new Set(this.selids); for (const d of this.P.dinge) { const D = DINGE[d.art]; if (!D) continue; const o = this.P.teile.find(t => t.id === d.an); if (!o || o.vorlage) continue; const an = s.has(d.id) || s.has(d.an) || s.has(d.w.B); if (D.gel) { const w = dwerte(d), b = this.P.teile.find(t => t.id === w.B), v = qdreh(quat(o.r), w.ort || [0, 0, 0]), a = o.p.map((x, i) => x + v[i]); if (!an) continue; const z = b ? w.ortB ? b.p.map((x, i) => x + qdreh(quat(b.r), w.ortB)[i]) : b.p : a; L.push(...o.p, ...a, ...a, ...z); F.push(...Array(4).fill([.35, 1, .55]).flat()); if (w.achse) { const e = qdreh(quat(o.r), { X: [2.5, 0, 0], Y: [0, 2.5, 0], Z: [0, 0, 2.5] }[w.achse]); L.push(...a.map((x, i) => x - e[i]), ...a.map((x, i) => x + e[i])); F.push(1, .9, .2, 1, .9, .2); } } else if (d.art === 'Cloth') { const w = dwerte(d), g = groesse(o), q = quat(o.r), e = (x, y) => { const v = qdreh(q, [g[0] / 2 + x, g[1] / 2 - y, 0]); return o.p.map((k, i) => k + v[i]); }, k = [e(0, 0), e(w.breit, 0), e(w.breit, w.hoch), e(0, w.hoch)]; for (let i = 0; i < 4; i++) { L.push(...k[i], ...k[(i + 1) % 4]); F.push(1, .4, .35, 1, .4, .35); } } else if (an && D.gr === 'Licht') { const w = dwerte(d); for (let k = 0; k < 3; k++) for (let i = 0; i < 40; i++) for (const j of [i, i + 1]) { const c = Math.cos(j / 20 * Math.PI) * w.Range, y = Math.sin(j / 20 * Math.PI) * w.Range, v = [[c, y, 0], [c, 0, y], [0, c, y]][k]; L.push(o.p[0] + v[0], o.p[1] + v[1], o.p[2] + v[2]); F.push(.75, .68, .3); } } } }
+    for (const { p, f } of this.bahnen || []) for (let i = 1; i < p.length; i++) { L.push(...p[i - 1], ...p[i]); F.push(...f, ...f); }
     const g = this.li.geometry; g.dispose(); this.li.geometry = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(L), 3)).setAttribute('color', new T.BufferAttribute(new Float32Array(F), 3)); this.li.visible = L.length > 0; this.male();
   }
   /** kleine Symbole für alles, was man sonst nicht sieht */

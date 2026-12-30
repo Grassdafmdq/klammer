@@ -278,7 +278,10 @@ function METH.GetAttribute(o, k) return D[o].A[k] end; function METH.GetAttribut
 function METH.GetPropertyChangedSignal(o, k) local s = D[o].S[k .. "!"] or signal(); D[o].S[k .. "!"] = s; return s end
 function METH.AddTag(o, t) local d = D[o]; d.tags = d.tags or {}; d.tags[t] = true end; function METH.HasTag(o, t) local d = D[o]; return d.tags ~= nil and d.tags[t] == true end; function METH.RemoveTag(o, t) if D[o].tags then D[o].tags[t] = nil end end
 function METH.GetPivot(o) if METH.IsA(o, "BasePart") then return o.CFrame end; local p = o.PrimaryPart or METH.FindFirstChildWhichIsA(o, "BasePart"); return p and p.CFrame or CFrame.new() end
-function METH.PivotTo(o, c) if METH.IsA(o, "BasePart") then o.CFrame = c return end; local a = METH.GetPivot(o):Inverse(); for _, p in METH.GetDescendants(o) do if KLASSEN[D[p].K].ist.BasePart then setze(p, "CFrame", c * (a * p.CFrame)) end end end; METH.SetPrimaryPartCFrame = METH.PivotTo
+do -- sauber() stellt die Achsen wieder genau senkrecht. Ohne das verdoppeln sich Rundungsfehler bei jedem PivotTo.
+	local function sauber(c) local x, y = v3(c[4], c[7], c[10]).Unit, v3(c[5], c[8], c[11]); local z = x:Cross(y).Unit; y = z:Cross(x); return CFrame.new(c[1], c[2], c[3], x.X, y.X, z.X, x.Y, y.Y, z.Y, x.Z, y.Z, z.Z) end
+	function METH.PivotTo(o, c) if METH.IsA(o, "BasePart") then o.CFrame = c return end; c = sauber(c); local a = sauber(METH.GetPivot(o)):Inverse(); for _, p in METH.GetDescendants(o) do if KLASSEN[D[p].K].ist.BasePart then setze(p, "CFrame", c * (a * p.CFrame)) end end end; METH.SetPrimaryPartCFrame = METH.PivotTo
+end
 function METH.MoveTo(o, p, q) if D[o].K == "Humanoid" then D[o].ziel = p; D[o].zielt = jetzt + 8 return end; METH.PivotTo(o, CFrame.new(p)) end
 function METH.GetExtentsSize(o) return v3(4, 5, 2) end; function METH.ApplyImpulse(o, v) setze(o, "AssemblyLinearVelocity", o.AssemblyLinearVelocity + v / 10) end; function METH.GetMass(o) local s = o.Size; return s.X * s.Y * s.Z * 0.7 end; function METH.SetNetworkOwner() end
 function METH.GetTouchingParts(o) local r = {}; for p in teile do if p ~= o and D[o].beruehrt and D[o].beruehrt[p] then r[#r + 1] = p end end return r end
@@ -317,6 +320,7 @@ function DS.GetAsync(s, k) return s.d[tostring(k)] end; function DS.SetAsync(s, 
 -- Tweens
 local E = { Linear = function(t) return t end, Quad = function(t) return t * t end, Cubic = function(t) return t ^ 3 end, Quart = function(t) return t ^ 4 end, Quint = function(t) return t ^ 5 end, Sine = function(t) return 1 - math.cos(t * math.pi / 2) end, Exponential = function(t) return t == 0 and 0 or 2 ^ (10 * t - 10) end, Circular = function(t) return 1 - sqrt(1 - t * t) end, Back = function(t) return t * t * (2.70158 * t - 1.70158) end, Elastic = function(t) return t == 0 and 0 or t == 1 and 1 or -(2 ^ (10 * t - 10)) * math.sin((t * 10 - 10.75) * 2.0944) end, Bounce = function(t) t = 1 - t; local r; if t < 0.3636 then r = 7.5625 * t * t elseif t < 0.7273 then t -= 0.5455; r = 7.5625 * t * t + 0.75 elseif t < 0.9091 then t -= 0.8182; r = 7.5625 * t * t + 0.9375 else t -= 0.9545; r = 7.5625 * t * t + 0.984375 end return 1 - r end }
 local function weich(i, t) local f = E[i.EasingStyle.Name] or E.Quad; local d = i.EasingDirection.Name; if d == "In" then return f(t) elseif d == "InOut" then return t < 0.5 and f(t * 2) / 2 or 1 - f(2 - t * 2) / 2 end return 1 - f(1 - t) end
+function METH.GetValue(_, a, stil, richtung) return weich({ EasingStyle = stil, EasingDirection = richtung }, clamp(a, 0, 1)) end
 local tweens = {}
 local function mische(a, b, t) local k = typeof(a); if k == "number" then return a + (b - a) * t elseif k == "boolean" then return t >= 1 and b or a end return a:Lerp(b, t) end
 function METH.Create(_, o, info, ziel)
