@@ -794,17 +794,23 @@ tool.Activated:Connect(function()
 	ton.SoundId = "klang://wusch"
 	ton.Parent = griff
 	ton:Play()
+
+	-- Alles treffen, was in einem Kasten vor der Figur steht
+	local ich = tool.Parent
+	local regeln = OverlapParams.new()
+	regeln.FilterType = Enum.RaycastFilterType.Exclude
+	regeln.FilterDescendantsInstances = { ich }
+	local ort = ich:GetPivot() * CFrame.new(0, 0, -3)
+	local getroffen = {}
+	for _, teil in workspace:GetPartBoundsInBox(ort, Vector3.new(7, 6, 8), regeln) do
+		local humanoid = teil.Parent:FindFirstChildOfClass("Humanoid")
+		if humanoid and not getroffen[humanoid] then
+			getroffen[humanoid] = true
+			humanoid:TakeDamage(SCHADEN)
+		end
+	end
 	task.wait(0.4)
 	schlaegt = false
-end)
-
-griff.Touched:Connect(function(treffer)
-	local figur = treffer.Parent
-	local humanoid = figur:FindFirstChildOfClass("Humanoid")
-	if schlaegt and humanoid and figur ~= tool.Parent then
-		schlaegt = false
-		humanoid:TakeDamage(SCHADEN)
-	end
 end)`)] }; }],
 };
 
@@ -859,7 +865,7 @@ end)`, 'lokal')); P.cpp.push(C('Kugel', KLASSEN.Projektil[1]('Kugel').replace('T
     }
 
     void Vor(`))); return P; } },
-  { n: 'Autorennen', s: 'Eine Rundstrecke mit Auto, Rundenzeit und Rampen.', bau() { const P = neu('Autorennen', [boden({ g: [420, 16, 420] })], { zeit: 15.6 }); P.licht.fx = { Atmosphere: { Density: .28, Haze: 1.5 }, Clouds: { Cover: .4 }, SunRaysEffect: { Intensity: .2 }, BloomEffect: { Intensity: .8 } }; const g = gruppe('Strecke', { art: 'Folder' }); P.gruppen.push(g); const N = 40, A = 92, B = 62, w = 26, pt = a => [Math.cos(a) * A, Math.sin(a) * B]; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, [x, z] = pt(a), [u, q] = pt(b), l = Math.hypot(u - x, q - z), r = Math.atan2(x - u, z - q) * 180 / Math.PI; P.teile.push(teil({ name: 'Straße', p: [(x + u) / 2, .1 + (i % 2) * .02, (z + q) / 2], g: [w, .3, l + 5], r: [0, r, 0], mat: 'Asphalt', farbe: '#4a4c50', gruppe: g.id })); for (const s of [-1, 1]) { const nx = Math.cos(r * Math.PI / 180), nz = -Math.sin(r * Math.PI / 180); P.teile.push(teil({ name: 'Randstein', p: [(x + u) / 2 + nx * s * (w / 2 + .5), .5, (z + q) / 2 + nz * s * (w / 2 + .5)], g: [1, 1, l + (s > 0 ? 1.6 : -.6)], r: [0, r, 0], mat: 'Concrete', farbe: i % 2 ? '#e8e8e8' : '#d23b30', gruppe: g.id })); } } P.teile.push(start([A + 5, .5, 34], 0)); setze(P, 'auto', [A, 0, 14], 0); const ziel = teil({ name: 'Ziel', p: [A, 6, -4], g: [w, 12, 2], fest: false, durch: .9, mat: 'SmoothPlastic', farbe: '#ffd43b' }), halb = teil({ name: 'Halbzeit', p: [-A, 6, 0], g: [w, 12, 2], fest: false, durch: .92, mat: 'SmoothPlastic', farbe: '#4aa3ff' }); P.teile.push(ziel, halb); for (const s of [-1, 1]) P.teile.push(teil({ name: 'Zielpfosten', p: [A + s * 14.5, 7, -4], g: [1.5, 14, 1.5], mat: 'Metal', farbe: '#2b2d31' })); const bn = teil({ name: 'Banner', p: [A, 14.5, -4], g: [31, 3, 1], mat: 'SmoothPlastic', farbe: '#161616' }); P.teile.push(bn); P.dinge.push(ding('SurfaceGui', bn.id, { Text: 'START UND ZIEL', Face: 'Back', BackgroundColor3: '#161616' })); for (let i = 0; i < 14; i++) { const a = i * 2.4; setze(P, i % 2 ? 'tanne' : 'baum', [Math.cos(a) * (30 - i % 3 * 8), 0, Math.sin(a) * (22 - i % 4 * 4)], i * 50); } P.lua.push(S('@SSS', 'Rundenzeit', `-- Zählt eine Runde nur, wenn vorher die Halbzeit durchfahren wurde
+  { n: 'Autorennen', s: 'Eine Rundstrecke mit Auto, Rundenzeit und Rampen.', bau() { const P = neu('Autorennen', [boden({ g: [420, 16, 420] }), ...[[209, 0, 2, 420], [-209, 0, 2, 420], [0, 209, 420, 2], [0, -209, 420, 2]].map(([x, z, b, t]) => teil({ name: 'Rand', p: [x, 25, z], g: [b, 50, t], durch: 1, schatten: false }))], { zeit: 15.6 }); P.licht.fx = { Atmosphere: { Density: .28, Haze: 1.5 }, Clouds: { Cover: .4 }, SunRaysEffect: { Intensity: .2 }, BloomEffect: { Intensity: .8 } }; const g = gruppe('Strecke', { art: 'Folder' }); P.gruppen.push(g); const N = 40, A = 92, B = 62, w = 26, pt = a => [Math.cos(a) * A, Math.sin(a) * B]; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = (i + 1) / N * Math.PI * 2, [x, z] = pt(a), [u, q] = pt(b), l = Math.hypot(u - x, q - z), r = Math.atan2(x - u, z - q) * 180 / Math.PI; P.teile.push(teil({ name: 'Straße', p: [(x + u) / 2, .1 + (i % 2) * .02, (z + q) / 2], g: [w, .3, l + 5], r: [0, r, 0], mat: 'Asphalt', farbe: '#4a4c50', gruppe: g.id })); for (const s of [-1, 1]) { const nx = Math.cos(r * Math.PI / 180), nz = -Math.sin(r * Math.PI / 180); P.teile.push(teil({ name: 'Randstein', p: [(x + u) / 2 + nx * s * (w / 2 + .5), .5, (z + q) / 2 + nz * s * (w / 2 + .5)], g: [1, 1, l + (s > 0 ? 1.6 : -.6)], r: [0, r, 0], mat: 'Concrete', farbe: i % 2 ? '#e8e8e8' : '#d23b30', gruppe: g.id })); } } P.teile.push(start([A + 5, .5, 34], 0)); setze(P, 'auto', [A, 0, 14], 0); const ziel = teil({ name: 'Ziel', p: [A, 6, -4], g: [w, 12, 2], fest: false, durch: .9, mat: 'SmoothPlastic', farbe: '#ffd43b' }), halb = teil({ name: 'Halbzeit', p: [-A, 6, 0], g: [w, 12, 2], fest: false, durch: .92, mat: 'SmoothPlastic', farbe: '#4aa3ff' }); P.teile.push(ziel, halb); for (const s of [-1, 1]) P.teile.push(teil({ name: 'Zielpfosten', p: [A + s * 14.5, 7, -4], g: [1.5, 14, 1.5], mat: 'Metal', farbe: '#2b2d31' })); const bn = teil({ name: 'Banner', p: [A, 14.5, -4], g: [31, 3, 1], mat: 'SmoothPlastic', farbe: '#161616' }); P.teile.push(bn); P.dinge.push(ding('SurfaceGui', bn.id, { Text: 'START UND ZIEL', Face: 'Back', BackgroundColor3: '#161616' })); for (let i = 0; i < 14; i++) { const a = i * 2.4; setze(P, i % 2 ? 'tanne' : 'baum', [Math.cos(a) * (30 - i % 3 * 8), 0, Math.sin(a) * (22 - i % 4 * 4)], i * 50); } P.lua.push(S('@SSS', 'Rundenzeit', `-- Zählt eine Runde nur, wenn vorher die Halbzeit durchfahren wurde
 local halbzeit = false
 local start = nil
 local beste = math.huge
@@ -884,11 +890,13 @@ for _, spieler in game:GetService("Players"):GetPlayers() do
 	gui.Parent = spieler:WaitForChild("PlayerGui")
 end
 
-workspace.Halbzeit.Touched:Connect(function()
-	if start then halbzeit = true end
+workspace.Halbzeit.Touched:Connect(function(teil)
+	if start and teil:FindFirstAncestor("Auto") then halbzeit = true end
 end)
 
-workspace.Ziel.Touched:Connect(function()
+workspace.Ziel.Touched:Connect(function(teil)
+	-- Nur das Auto zählt, nicht wer zu Fuß durchläuft
+	if not teil:FindFirstAncestor("Auto") then return end
 	if start and not halbzeit then return end
 	if halbzeit then
 		local zeit = os.clock() - start
@@ -903,7 +911,7 @@ while true do
 	if start then
 		text.Text = string.format("%.1f s   Beste: %s", os.clock() - start, if beste < math.huge then string.format("%.2f s", beste) else "-")
 	end
-end`)); P.cpp.push(C('Rennleitung', `${KOPF}#include "Kismet/GameplayStatics.h"
+end`)); P.cpp.push(C('Rennleitung', `${KOPF}#include "WheeledVehiclePawn.h"
 
 // Liegt auf dem Ziel und auf der Halbzeit. Eine Runde zählt nur mit beiden.
 UCLASS()
@@ -933,7 +941,8 @@ public:
 
     virtual void NotifyActorBeginOverlap(AActor* Other) override
     {
-        if (!Cast<APawn>(Other))
+        // Nur das Auto zählt, nicht wer zu Fuß durchläuft
+        if (!Cast<AWheeledVehiclePawn>(Other))
         {
             return;
         }

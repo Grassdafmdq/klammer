@@ -196,8 +196,10 @@ AddActorWorldOffset(FVector(0.f, 100.f, 0.f) * DeltaTime);
 AddActorLocalOffset(FVector(200.f * DeltaTime, 0.f, 0.f));
 ## SetActorRotation(FRotator) | Drehung: Pitch nicken, Yaw drehen, Roll kippen
 SetActorRotation(FRotator(0.f, 45.f, 0.f));
-## AddActorLocalRotation(FRotator) | Dreht ein Stück weiter
+## AddActorLocalRotation(FRotator) | Dreht ein Stück weiter, um die eigenen Achsen
 AddActorLocalRotation(FRotator(0.f, 90.f * DeltaTime, 0.f));
+## AddActorWorldRotation(FRotator) | Dreht ein Stück weiter, um die Achsen der Welt
+AddActorWorldRotation(FRotator(0.f, 90.f * DeltaTime, 0.f));
 ## SetActorScale3D(FVector) | Größe als Faktor
 SetActorScale3D(FVector(2.f, 1.f, 1.f));
 ## GetActorForwardVector() | Richtung nach vorn. Dazu GetActorRightVector und GetActorUpVector
