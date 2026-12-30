@@ -6,7 +6,7 @@ import { BILDER } from './effekte.js';
 import { matkennung } from './welt2.js';
 import { ic } from './zeichen.js';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-let V = null; const vorschau = () => (V ??= new Vorschau()); export const vorschauWeg = () => { V?.weg(); V = null; bilder.clear(); };
+let V = null; export const vorschau = () => (V ??= new Vorschau()); export const vorschauWeg = () => { V?.weg(); V = null; bilder.clear(); };
 const bilder = new Map(), schlange = new Map(); let laeuft = 0;
 const sig = M => JSON.stringify([M.k.map(({ x, y, zu, vor, b, p, f, t, ...k }) => k), M.d, M.o, M.hoch]);
 /** Bild eines Materials als Kugel. Fehlt es noch, wird es in Ruhe gemalt und fertig(M) gerufen */
