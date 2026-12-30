@@ -22,7 +22,11 @@ export class Gelaende {
   kugel(p, r, m) { m = this.nr(m); const e = r + this.z; this.bereich([p[0] - e, p[1] - e, p[2] - e], [p[0] + e, p[1] + e, p[2] + e], (i, x, y, z) => { const v = (r - Math.hypot(x - p[0], y - p[1], z - p[2])) / this.z + .5; if (v > 0) this.setz(i, v, m); }); }
   /** Kasten mit Mitte p, Größe s und Drehmatrix-Umkehr f(x,y,z) → lokale Koordinaten */
   form(p, s, f, innen, m) { m = this.nr(m); const e = Math.hypot(...s) / 2 + this.z; this.bereich([p[0] - e, p[1] - e, p[2] - e], [p[0] + e, p[1] + e, p[2] + e], (i, x, y, z) => { const v = innen(f([x - p[0], y - p[1], z - p[2]])) / this.z + .5; if (v > 0) this.setz(i, v, m); }); }
-  block(p, s, m, f = v => v) { this.form(p, s, f, v => Math.min(s[0] / 2 - Math.abs(v[0]), s[1] / 2 - Math.abs(v[1]), s[2] / 2 - Math.abs(v[2])), m); }
+  /** Kasten. Füllt jede Zelle so weit, wie sie bedeckt ist. Liegen viele Kästen nebeneinander, ergänzen sie sich zu einer glatten Fläche */
+  block(p, s, m, f = v => v) {
+    const a = [0, 1, 2].map(i => s[i] / 2), g = (v, i) => k01((a[i] - Math.abs(v)) / this.z + .5) - k01(.5 - (a[i] + Math.abs(v)) / this.z), nr = this.nr(m), key = [...p, ...s, m, ...f([1, 2, 3])].join(), neu = !(this.gef ??= new Set()).has(key); if (m === 'Air' || nr === 0) this.gef.clear(); else if (this.gef.size < 2e4) this.gef.add(key);
+    const e = Math.hypot(...s) / 2 + this.z; this.bereich([p[0] - e, p[1] - e, p[2] - e], [p[0] + e, p[1] + e, p[2] + e], (i, x, y, z) => { const q = f([x - p[0], y - p[1], z - p[2]]), v = g(q[0], 0) * g(q[1], 1) * g(q[2], 2); if (v > .004) { const alt = nr === 0 ? 0 : (nr === 'Water' ? this.w[i] : this.o[i]) / 255; this.setz(i, neu ? 1 - (1 - v) * (1 - alt) : v, nr); } });
+  }
   zylinder(p, h, r, m, f = v => v) { this.form(p, [r * 2, h, r * 2], f, v => Math.min(h / 2 - Math.abs(v[1]), r - Math.hypot(v[0], v[2])), m); }
   keil(p, s, m, f = v => v) { const l = Math.hypot(s[1], s[2]); this.form(p, s, f, v => Math.min(s[0] / 2 - Math.abs(v[0]), v[1] + s[1] / 2, s[2] / 2 - v[2], (v[2] * s[1] - v[1] * s[2]) / l), m); }
   ersetze(a, b, von, zu) { von = this.nr(von); zu = this.nr(zu); this.bereich(a, b, i => { if (this.m[i] === von && this.o[i]) this.m[i] = zu; }); }
@@ -38,13 +42,15 @@ export class Gelaende {
     if (art === 'flach') { const h = ziel ?? p[1]; this.bereich([a[0], h - r, a[2]], [b[0], h + r, b[2]], (i, x, y, z) => { const d = Math.hypot(x - p[0], z - p[2]); if (d > r) return; const v = k01((h - y) / this.z + .5) * 255, k = Math.min(1, s * 1.5) * k01((r - d) / this.z); this.o[i] = O[i] + (v - O[i]) * k; if (!this.m[i] && this.o[i]) this.m[i] = m || 1; }); }
   }
   /** Landschaft erzeugen: art huegel, berge, insel, schlucht, wueste, winter, flach */
-  erzeuge(art = 'huegel', seed = 1, hoch = 1, wasser = true) {
+  erzeuge(art = 'huegel', seed = 1, hoch = 1, wasser = true, tief = 0) {
     const r = rauschen(seed), N = this.nx * this.z, G = n => ERDE.indexOf(n); this.o.fill(0); this.w.fill(0); this.m.fill(0); const sh = art === 'insel' ? 0 : -6, mitte = v => k01(v / 26);
     for (let k = 0; k < this.nz; k++) for (let i = 0; i < this.nx; i++) {
       const x = this.x0 + (i + .5) * this.z, z = this.z0 + (k + .5) * this.z, d = Math.hypot(x, z), f = r.fbm(x / 90, 3.3, z / 90, 5), g = r.fbm(x / 34, 9.1, z / 34, 4), grat = 1 - Math.abs(r.fbm(x / 120, 7.7, z / 120, 5) * 2 - 1); let h = 0;
       if (art === 'huegel') h = (f - .45) * 52 * hoch + (g - .5) * 8; else if (art === 'berge') h = (grat ** 3.2 * 95 - 26) * hoch + (g - .5) * 12; else if (art === 'insel') h = (1 - (d / (N * .4)) ** 2) * 24 * hoch + (f - .5) * 30 + (g - .5) * 5 - 6; else if (art === 'schlucht') { const c = Math.abs(z + Math.sin(x / 38) * 22 + (f - .5) * 30); h = c < 14 ? -24 : c < 26 ? -24 + (c - 14) / 12 * 40 : 16 + (g - .5) * 6; h *= hoch; } else if (art === 'wueste') h = (Math.sin(x / 19 + f * 5) * .5 + .5) * 10 * hoch * f * 1.6 + (f - .5) * 12; else if (art === 'winter') h = (f - .42) * 60 * hoch + (g - .5) * 7; else h = 0;
-      if (art !== 'insel' && art !== 'flach') h *= .12 + .88 * mitte(d - 14); if (art === 'schlucht') h = d < 14 ? h : h; const steil = Math.abs(g - .5);
+      if (art !== 'insel' && art !== 'flach') h = (h - tief) * (.12 + .88 * mitte(d - 14)); const steil = Math.abs(g - .5);
       for (let j = 0; j < this.ny; j++) { const y = this.y0 + (j + .5) * this.z, n = this.i(i, j, k), v = k01((h - y) / this.z + .5); if (v > 0) { this.o[n] = v * 255; const t = h - y; let m = art === 'wueste' ? 'Sand' : art === 'winter' ? 'Snow' : art === 'schlucht' ? h > 8 ? 'Sandstone' : 'Ground' : art === 'berge' ? h > 42 ? 'Snow' : h > 20 + steil * 30 ? 'Rock' : 'Grass' : h < sh + 3 && wasser ? 'Sand' : h > 24 ? 'Rock' : 'Grass'; if (t > 7) m = art === 'wueste' ? 'Sandstone' : t > 18 ? 'Rock' : art === 'winter' ? 'Glacier' : 'Ground'; this.m[n] = G(m); } if (wasser && y < sh - 1 && this.o[n] < 200 && art !== 'wueste' && art !== 'flach') this.w[n] = 255; } } this.alle();
+    // zu hoch für einen See? Dann das Land etwas absenken
+    if (wasser && tief < 24 && ['huegel', 'berge', 'winter'].includes(art)) { let n = 0; for (const w of this.w) if (w) n++; if (n < 40) this.erzeuge(art, seed, hoch, wasser, tief + 4); }
   }
   /** Höhe der Oberfläche an einem Ort (von oben), null ohne Boden */
   hoehe(x, z) { const i = Math.floor((x - this.x0) / this.z), k = Math.floor((z - this.z0) / this.z); if (i < 0 || k < 0 || i >= this.nx || k >= this.nz) return null; for (let j = this.ny - 1; j >= 0; j--) { const v = this.o[this.i(i, j, k)]; if (v > 0) return this.y0 + (j + v / 255) * this.z; } return null; }

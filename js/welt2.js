@@ -64,6 +64,14 @@ export const DINGE = {
   RadialForce: { n: 'Druckwelle', gr: 'Kräfte', u: 'Radial Force', i: 'welle', nur: 'cpp', f: [Z('Radius', 'Radius', 20, 1, 200, 1, { cm: 1, n: 'Radius' }), Z('ForceStrength', 'Dauerkraft', 0, -1e6, 1e6, 1e3), Z('ImpulseStrength', 'Stoß', 1e5, 0, 1e7, 1e3)], ue: (w, cm) => ['RadialForce', { Radius: w.Radius * cm, ForceStrength: w.ForceStrength, ImpulseStrength: w.ImpulseStrength }] },
   Thruster: { n: 'Triebwerk', gr: 'Kräfte', u: 'Physics Thruster', i: 'rakete', nur: 'cpp', f: [Z('ThrustStrength', 'Schub', 1e5, 0, 1e8, 1e3)], ue: w => ['Thruster', { ThrustStrength: w.ThrustStrength, dreh: [-90, 0, 0] }] },
   Camera: { n: 'Kamera', gr: 'Bedienen', u: 'Camera', i: 'kamera', nur: 'cpp', f: [Z('FieldOfView', 'Blickwinkel', 90, 20, 150, 1)], ue: w => ['Camera', { FieldOfView: w.FieldOfView }] },
+  RemoteEvent: { n: 'Nachricht Spieler und Server', gr: 'Daten', i: 'welle', nur: 'lua', f: [] },
+  RemoteFunction: { n: 'Frage mit Antwort', gr: 'Daten', i: 'wahl', nur: 'lua', f: [] },
+  BindableEvent: { n: 'Eigenes Ereignis', gr: 'Daten', i: 'stern', nur: 'lua', f: [] },
+  IntValue: { n: 'Ganze Zahl', gr: 'Daten', i: 'werte', nur: 'lua', f: [Z('Value', 'Wert', 0, -1e9, 1e9, 1)] },
+  NumberValue: { n: 'Kommazahl', gr: 'Daten', i: 'werte', nur: 'lua', f: [Z('Value', 'Wert', 0, -1e9, 1e9, .1)] },
+  StringValue: { n: 'Text', gr: 'Daten', i: 'text', nur: 'lua', f: [TX('Value', 'Wert', '')] },
+  BoolValue: { n: 'Ja oder Nein', gr: 'Daten', i: 'haken', nur: 'lua', f: [J('Value', 'Wert', false)] },
+  Color3Value: { n: 'Farbe', gr: 'Daten', i: 'pinsel', nur: 'lua', f: [F('Value', 'Wert', '#ffffff')] },
   Cloth: { n: 'Stofftuch', gr: 'Effekte', u: 'Chaos Cloth', i: 'stoff', f: [Z('breit', 'Breite', 6, 1, 20, .5, { cm: 1, n: 'Width' }), Z('hoch', 'Höhe', 4, 1, 20, .5, { cm: 1, n: 'Height' }), F('Color', 'Farbe', '#c4281c'), WA('Pinned', 'Befestigt', 'Left', ['Left', 'Top', 'TopCorners'])], ue: (w, cm) => ['Cloth', { Width: w.breit * cm, Height: w.hoch * cm, Color: w.Color, Fixed: { Left: 'links', Top: 'oben', TopCorners: 'ecken' }[w.Pinned] }] },
 };
 function seite(f) { return { Front: [0, 0, 0], Back: [0, 180, 0], Right: [0, 90, 0], Left: [0, -90, 0], Top: [90, 0, 0], Bottom: [-90, 0, 0] }[f] || [0, 0, 0]; }
@@ -127,7 +135,7 @@ local function M(id, art, name, eltern, cf, g, farbe, stoff, fest, anker, durch,
 local function E(id, art, name, eltern, mehr) if not eltern then return end; local e = Instance.new(art); e.Name = name; for k, v in mehr do e[k] = v end; T[id] = e; e.Parent = eltern; return e end
 local function A(teil, cf) local a = Instance.new("Attachment"); a.CFrame = cf; a.Parent = teil; return a end
 local function V(id, art, name, a, b, ca, cb, mehr) if not a then return end; local a0 = A(a, ca); local a1 = b and A(b, cb) or A(W.Terrain, cb); mehr.Attachment0, mehr.Attachment1 = a0, a1; return E(id, art, name, a, mehr) end`];
-  for (const k in ORTE) if (P.lua.some(s => s.an === k)) L.push(`T[${lq(k)}] = ${ORTE[k]}`);
+  for (const k in ORTE) if (P.lua.some(s => s.an === k) || P.dinge.some(d => d.an === k)) L.push(`T[${lq(k)}] = ${ORTE[k]}`);
   const T = new Map(P.teile.map(o => [o.id, o])), G = new Map(P.gruppen.map(g => [g.id, g])), ort = g => (g.art === 'Tool' && !g.an ? 'game:GetService("StarterPack")' : g.wo === 'RS' || g.vorlage ? 'RS' : 'W');
   for (const g of gordnung(P)) L.push(`do local g = Instance.new("${g.art || 'Model'}"); g.Name = ${lq(g.name)}; T[${lq(g.id)}] = g; g.Parent = ${G.has(g.an) ? `T[${lq(g.an)}]` : ort(g)}${g.art === 'Tool' ? `; g.ToolTip = ${lq(g.tip || '')}; g.RequiresHandle = ${P.teile.some(o => o.gruppe === g.id && o.name === 'Handle')}` : ''} end`);
   for (const o of P.teile) {
@@ -143,7 +151,7 @@ local function V(id, art, name, a, b, ca, cb, mehr) if not a then return end; lo
   for (const g of P.gruppen) if (g.haupt && T.has(g.haupt)) L.push(`if T[${lq(g.id)}]:IsA("Model") then T[${lq(g.id)}].PrimaryPart = T[${lq(g.haupt)}] end`);
   const traeger = id => { const o = T.get(id); return o?.form === 'figur' ? `T[${lq(id)}].Head` : o?.form === 'auto' ? `T[${lq(id)}].PrimaryPart` : `T[${lq(id)}]`; };
   for (const d of P.dinge) {
-    const D = DINGE[d.art], o = T.get(d.an); if (!D || D.nur === 'cpp' || !o && !G.has(d.an)) continue; const w = dwerte(d), id = lq(d.id), nm = lq(d.name), an = o ? traeger(d.an) : `T[${lq(d.an)}]`, felder = D.f.filter(f => !['ort', 'ortB', 'achse', 'B'].includes(f.n)), mehr = [...felder.map(f => `${f.n} = ${lwert(f, w[f.n])}`), ...Object.entries(D.fest || {}).map(([k, v]) => `${k} = ${v}`)];
+    const D = DINGE[d.art], o = T.get(d.an); if (!D || D.nur === 'cpp' || !o && !G.has(d.an) && !(D.gr === 'Daten' && d.an in ORTE)) continue; const w = dwerte(d), id = lq(d.id), nm = lq(d.name), an = o ? traeger(d.an) : `T[${lq(d.an)}]`, felder = D.f.filter(f => !['ort', 'ortB', 'achse', 'B'].includes(f.n)), mehr = [...felder.map(f => `${f.n} = ${lwert(f, w[f.n])}`), ...Object.entries(D.fest || {}).map(([k, v]) => `${k} = ${v}`)];
     if (D.gel) {
       const b = T.get(w.B); if (d.art === 'WeldConstraint' || d.art === 'NoCollisionConstraint') { if (b) L.push(`E(${id}, "${d.art}", ${nm}, ${an}, {Part0 = ${an}, Part1 = ${traeger(w.B)}})`); continue; }
       const Q = D.gel === 2 ? [0, 0, 0, 1] : ACHSQ[w.achse || 'Y'], qa = quat(o.r), wp = plus(o.p, qdreh(qa, w.ort)), wq = qmal(qa, Q); let cb; if (D.gel === 2) cb = b ? cfl(w.ortB, [0, 0, 0, 1]) : cfl(plus(wp, qdreh(qa, w.ortB)), [0, 0, 0, 1]); else if (b) { const iq = qinv(quat(b.r)); cb = cfl(qdreh(iq, minus(wp, b.p)), qmal(iq, wq)); } else cb = cfl(wp, wq);
