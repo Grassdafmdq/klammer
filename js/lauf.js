@@ -12,7 +12,7 @@ export const geladen = l => !!W[l]?.da;
 function toeten(l) { const e = W[l]; if (e) { e.w.terminate(); e.ab?.(new Error('Gestoppt')); delete W[l]; } }
 let nr = 0; async function baue(src) { const e = worker('cpp'); await e.bereit; const id = ++nr; return new Promise(ja => { const alt = e.an; e.an = d => { if (d.t === 'gebaut' && d.id === id) { e.an = alt; ja(d); } }; e.w.postMessage({ id, src }); }); }
 let kette = Promise.resolve(); const nacheinander = f => { const p = kette.then(f, f); kette = p.catch(() => {}); return p; };
-function cpplauf(o, an) { const w = new Worker(new URL('../engine/cpprun.js', import.meta.url), { type: 'module' }); w.onmessage = m => { an(m.data); if (m.data.t === 'ende') w.terminate(); }; w.onerror = x => { an({ t: 'ende', out: '', err: 'Intern: ' + x.message }); w.terminate(); }; w.postMessage(o); return w; }
+function cpplauf(o, an) { const w = new Worker(new URL('../engine/cpprun.js', import.meta.url), { type: 'module' }); w.onmessage = m => { const d = m.data; if (d.t === 'store') { const s = store.get('roblox') || {}; s[d.n] = d.s; store.set('roblox', s); return; } an(d); if (d.t === 'ende') w.terminate(); }; w.onerror = x => { an({ t: 'ende', out: '', err: 'Intern: ' + x.message }); w.terminate(); }; w.postMessage(o.welt ? { ...o, store: store.get('roblox') || {} } : o); return w; }
 let aktiv = null; export const stoppen = () => aktiv?.stopp();
 /** Live-Lauf. ui: {out(s), ein(), bild(ops), html(s), app(anfragen), ende(r), baut()} */
 export async function starte(o, ui) {

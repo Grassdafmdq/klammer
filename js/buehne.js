@@ -68,6 +68,7 @@ export class Buehne {
     this.d3.bild(L); if (this.ui.size) this.schilder();
   }
   /** Rangliste, Leben und Taste zum Benutzen */
+  piep(f, d) { beep(f, d); }
   hudzeile(a) {
     switch (a[0]) {
       case 'b': { let t = this.hud.querySelector('.rang'); if (a.length < 3) { t?.remove(); break; } t ??= el('div', 'rang', this.hud); t.textContent = ''; const r = el('div', '', t); el('span', '', r).textContent = 'Name'; const r2 = el('div', '', t); el('span', '', r2).textContent = a[1]; for (let i = 2; i < a.length; i += 2) { el('b', '', r).textContent = a[i]; el('b', '', r2).textContent = a[i + 1]; } break; }

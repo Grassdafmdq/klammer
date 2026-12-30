@@ -176,13 +176,13 @@ local ZST = { "Running", "Jumping", "Climbing", "Swimming", "Seated" }
 local function zustand(f) local h = f.hd; if h.tot1 then return "Dead" elseif f.schlaff then return "Physics" elseif f.zst == 12 then return "Freefall" elseif f.zst == 1 and f.landet then return "Landed" end return ZST[f.zst] or "Running" end
 local function schlaff(f, an) if f.schlaff == an then return end; f.schlaff = an; sag(fmt("r\t%d\t%d", f.id, an and 1 or 0)) end
 local function aufstehen(f) if f.sitz then local s = D[f.sitz]; f.sitz = nil; f.sitzzeit = jetzt() + 1.2; D[f.hu].P.SeatPart = nil; D[f.hu].P.Sit = false; if s then s.P.Occupant = NIL; if s.K == "VehicleSeat" then for _, k in { "Throttle", "ThrottleFloat", "Steer", "SteerFloat" } do setze(s.o, k, 0) end; if s.auto then sag(fmt("b\t%d\t0\t0\t1", s.id)) end end end; sag("z\t" .. f.id .. "\t0"); feuer(f.hd.S.Seated, false, nil) end end
-local autoBauen
+local autoBauen; local NA = {}
 local function setzHin(f, s) if f.sitz or f.hd.tot1 or f.schlaff or (f.sitzzeit or 0) > jetzt() then return end; local d = D[s]; if wert(d, "Disabled") or feld(d, "Occupant") then return end; f.sitz = s; setze(s, "Occupant", f.hu); D[f.hu].P.SeatPart = s; D[f.hu].P.Sit = true; if d.K == "VehicleSeat" then autoBauen(s, d) end; sag(fmt("z\t%d\t%d\t0\t%.3f\t0\t0\t0\t0\t1", f.id, d.id, wert(d, "Size").Y / 2 + 1.2)); feuer(f.hd.S.Seated, true, s) end
 function METH.Sit(o, h) if h and D[h].f then setzHin(D[h].f, o) end end
 -- Auto: ein VehicleSeat in einem Modell mit Teilen, die Rad oder Wheel heißen
 function autoBauen(s, d)
 	if d.auto ~= nil then return end; d.auto = false; local m = d.Parent; if not m or D[m].K ~= "Model" then return end; local c = wert(d, "CFrame"); local r = {}; for _, p in METH.GetDescendants(m) do local x = D[p]; if KLASSEN[x.K].ist.BasePart and ((x.P.Name or ""):find("^Rad") or (x.P.Name or ""):find("Wheel")) then local fest = false; for q in x.gl or {} do if D[q].K ~= "WeldConstraint" and D[q].K ~= "Weld" then fest = true end end; if fest then return end; r[#r + 1] = { p, x, c:ToObjectSpace(wert(x, "CFrame")) } end end
-	if #r < 2 then return end; local vorn = huge; for _, w in r do vorn = min(vorn, w[3].Z) end; local L = {}; for _, w in r do for q, g in w[2].gl or {} do METH.Destroy(q) end; local g = wert(w[2], "Size"); w[2].P.Anchored = false; w[2].anh = true; L[#L + 1] = { id = w[2].id, p = liste(w[3].Position), q = qliste(w[3]), r = max(g.Y, min(g.X, g.Z)) / 2, lenkt = w[3].Z < vorn + 1, treibt = true }; sag(fmt("Z\t%d\t%s", w[2].id, n3(g))) end
+	if #r < 2 then d.auto = nil; return end; local vorn = huge; for _, w in r do vorn = min(vorn, w[3].Z) end; local L = {}; for _, w in r do for q, g in w[2].gl or {} do METH.Destroy(q) end; local g = wert(w[2], "Size"); w[2].P.Anchored = false; w[2].anh = true; L[#L + 1] = { id = w[2].id, p = liste(w[3].Position), q = qliste(w[3]), r = max(g.Y, min(g.X, g.Z)) / 2, lenkt = w[3].Z < vorn + 1, treibt = true }; sag(fmt("Z\t%d\t%s", w[2].id, n3(g))) end
 	spuele(); d.auto = true; sag(fmt("B\t%d\t%s\t%s", d.id, jenc(L), js({ vmax = wert(d, "MaxSpeed"), kraft = 90 * wert(d, "Torque"), lenk = 0.6 * wert(d, "TurnSpeed") })))
 end
 
@@ -194,7 +194,7 @@ local function istGel(k) local i = KLASSEN[k].ist; return i.Constraint or i.Join
 local PLUS = { auspacken = auspacken, lies = {}, setz = {} }
 function PLUS.anmelden(o, d, da)
 	local k = d.K; ID[d.id] = d; d.welt = da or nil
-	if KLASSEN[k].ist.BasePart then if da and not teile[o] then neuT[o] = d; neuB[o] = d; if d.gl then for g, x in d.gl do neuG[g] = x end end elseif not da and teile[o] then if d.roh then auspacken(d) end; neuT[o] = nil; neuC[o] = nil; neuB[o] = nil; QX[#QX + 1] = "X\t" .. d.id; if d.K == "Seat" or d.K == "VehicleSeat" then local h = feld(d, "Occupant"); if h and D[h].f then D[h].f.sitz = nil; sag("z\t" .. D[h].f.id .. "\t0") end end; if d.fig and d.fig.h == o then figs[d.id] = nil; d.fig.hd.f = nil; for _, p in d.fig.t do D[p].fig = nil end end; d.fig = nil; d.anh = nil; d.auto = nil end end
+	if k == "VehicleSeat" and da then NA[o] = d end; if KLASSEN[k].ist.BasePart then if da and not teile[o] then neuT[o] = d; neuB[o] = d; if d.gl then for g, x in d.gl do neuG[g] = x end end elseif not da and teile[o] then if d.roh then auspacken(d) end; neuT[o] = nil; neuC[o] = nil; neuB[o] = nil; QX[#QX + 1] = "X\t" .. d.id; NA[o] = nil; if d.K == "Seat" or d.K == "VehicleSeat" then local h = feld(d, "Occupant"); if h and D[h].f then D[h].f.sitz = nil; sag("z\t" .. D[h].f.id .. "\t0") end end; if d.fig and d.fig.h == o then figs[d.id] = nil; d.fig.hd.f = nil; for _, p in d.fig.t do D[p].fig = nil end end; d.fig = nil; d.anh = nil; d.auto = nil end end
 	if istGel(k) then neuG[o] = d; if not da and d.haengt then local y = D[d.haengt]; y.anh = nil; if teile[d.haengt] then QX[#QX + 1] = "h\t" .. y.id .. "\t0"; neuT[d.haengt] = y end; d.haengt = nil end end
 	if FX[k] then if da then neuE[o] = d elseif d.fx then d.fx = nil; fxweg[#fxweg + 1] = d.id end end; if LICHT[k] then lichtneu = true end
 	if k == "Humanoid" then if da then neuH[o] = d end elseif k == "Explosion" and da then boom[#boom + 1] = o elseif k == "Attachment" and da and d.Parent then for g, x in kon do local a, b = feld(x, "Attachment0"), feld(x, "Attachment1"); if a == o or b == o then neuG[g] = x end end end
@@ -390,6 +390,7 @@ local function beruehrt(a, b, an)
 end
 local ECHT = { ["1"] = true, ["0"] = false }
 function PLUS.schritt(dt)
+	if next(NA) then for s, d in NA do if D[s].auto == nil and not wert(d, "Anchored") then autoBauen(s, d); if d.auto then sag(fmt("b\t%d\t0\t0\t1", d.id)) end end end; table.clear(NA) end
 	schrittNr += 1; if #boom > 0 then local b = boom; boom = {}; for _, o in b do if D[o].welt then sprengen(o) end end end
 	if next(neuS) then local s = neuS; neuS = {}; for o, d in s do if d.spielt then klangsende(o, d) elseif d.P.Playing then spieleSound(o, d) end end end; if next(tneu) then local t = tneu; tneu = {}; for o, d in t do if d.Parent and d.welt then local h = METH.FindFirstChildOfClass(d.Parent, "Humanoid"); local f = h and D[h].f; if f and f.tool ~= o then ausruesten(f, o) end end end end
 	for _, f in figs do if f.tool and D[f.tool].Parent ~= f.m then ablegen(f) end; steuern(f, dt) end; if neustart and jetzt() >= neustart and wert(D[Players], "CharacterAutoLoads") then PLUS.figurBauen() end

@@ -93,7 +93,7 @@ end
 CFrame.new = function(a, b, c, ...)
 	if a == nil then return cf(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1) end
 	if typeof(a) == "Vector3" then if typeof(b) == "Vector3" then return schau(a, b) end return cf(a.X, a.Y, a.Z, 1, 0, 0, 0, 1, 0, 0, 0, 1) end
-	zahl(a, 1, "new"); if select("#", ...) >= 9 then return cf(a, b, c, ...) end return cf(a, zahl(b, 2, "new"), zahl(c, 3, "new"), 1, 0, 0, 0, 1, 0, 0, 0, 1)
+	zahl(a, 1, "new"); if select("#", ...) >= 9 then return cf(a, b, c, ...) end; if select("#", ...) == 4 then local x, y, z, w = ...; local n = math.sqrt(x * x + y * y + z * z + w * w); if n < 1e-9 then x, y, z, w = 0, 0, 0, 1 else x, y, z, w = x / n, y / n, z / n, w / n end; return cf(a, b, c, 1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)) end return cf(a, zahl(b, 2, "new"), zahl(c, 3, "new"), 1, 0, 0, 0, 1, 0, 0, 0, 1)
 end
 CFrame.identity = CFrame.new(); CFrame.lookAt = schau; CFrame.fromAxisAngle = function(a, w) return achse(a.Unit, w) end
 CFrame.Angles = function(x, y, z) return achse(v3(1, 0, 0), x or 0) * achse(v3(0, 1, 0), y or 0) * achse(v3(0, 0, 1), z or 0) end; CFrame.fromEulerAnglesXYZ = CFrame.Angles

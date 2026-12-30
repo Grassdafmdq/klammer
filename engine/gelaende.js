@@ -63,6 +63,7 @@ export class Gelaende {
     return { v: new Float32Array(v), n: new Float32Array(n), i: new Uint32Array(ix), mat: new Uint8Array(mat), wv: new Float32Array(wv), wi: new Uint32Array(wi) };
   }
   /** veränderte Stücke abholen: [[nr, cx, cz]] */
+  nummern() { const r = []; for (let a = 0; a < this.nx / ST; a++) for (let b = 0; b < this.nz / ST; b++) r.push(a + b * 256); return r; }
   holeNeu() { const r = [...this.neu].map(n => [n, n % 256, n >> 8]); this.neu.clear(); return r; }
   // Speichern als Text: Lauflängen, dann Base64
   text() { const kopf = [this.nx, this.ny, this.y0, this.z].join(','), t = f => { const r = []; for (let i = 0; i < f.length;) { const v = f[i]; let n = 1; while (i + n < f.length && f[i + n] === v && n < 65535) n++; if (n < 128) r.push(n, v); else r.push(128 | n >> 8 & 127, n & 255, v, n >> 15); i += n; } let s = ''; for (let i = 0; i < r.length; i += 8192) s += String.fromCharCode(...r.slice(i, i + 8192)); return btoa(s); }; return [kopf, t(this.o), t(this.m), t(this.w)].join('|'); }
