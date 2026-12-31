@@ -747,6 +747,34 @@ local luft = Instance.new("Atmosphere")
 luft.Density = 0.4
 luft.Color = Color3.fromRGB(200, 210, 230)
 luft.Parent = game:GetService("Lighting")
+## Instance.new("Weather") | Regen, Schnee, Nässe und Gewitter. Extra von Klammer, im echten Roblox gibt es das nicht
+local wetter = Instance.new("Weather")
+wetter.Rain = 0.8       -- wie stark es regnet, 0 bis 1
+wetter.Wetness = 0.9    -- wie nass der Boden ist
+wetter.Wind = 0.4
+wetter.Lightning = true -- ab und zu blitzt es
+wetter.Parent = game:GetService("Lighting")
+## Weather:Strike(entfernung) | Ein Blitz auf Kommando, der Donner kommt später. Extra von Klammer
+local wetter = Instance.new("Weather")
+wetter.Rain = 0
+wetter.Parent = game:GetService("Lighting")
+wetter:Strike(600)
+## Weather.Snow und SnowCover | Flocken in der Luft und Schnee auf dem Boden. Extra von Klammer
+local wetter = Instance.new("Weather")
+wetter.Rain, wetter.Wetness = 0, 0
+wetter.Snow = 0.7
+wetter.Parent = game:GetService("Lighting")
+for i = 1, 20 do
+	wetter.SnowCover = i / 20
+	task.wait(0.1)
+end
+## Instance.new("HeightFog") | Nebel, in dem man Lampen und Sonnenstrahlen sieht. Extra von Klammer
+local nebel = Instance.new("HeightFog")
+nebel.Density = 0.4     -- wie dicht
+nebel.Height = 14       -- wie hoch er steht
+nebel.Noise = 0.5       -- Schwaden
+nebel.Color = Color3.fromRGB(150, 165, 185)
+nebel.Parent = game:GetService("Lighting")
 # Kamera
 ##L camera.CameraType = Scriptable | Kamera selbst steuern
 local kamera = workspace.CurrentCamera

@@ -655,6 +655,30 @@ public:
 
     UPROPERTY(VisibleAnywhere) UNiagaraComponent* Knall;
 };
+## FogComponent->SetVolumetricFog(true) | Nebel, in dem man Lampen und Sonnenstrahlen sieht
+AExponentialHeightFog* Nebel = GetWorld()->SpawnActor<AExponentialHeightFog>();
+Nebel->GetComponent()->SetFogDensity(0.05f);
+Nebel->GetComponent()->SetFogHeightFalloff(2.f);
+Nebel->GetComponent()->SetVolumetricFog(true);
+Nebel->GetComponent()->SetFogInscatteringColor(FLinearColor(0.5f, 0.6f, 0.7f));
+## TActorIterator<AExponentialHeightFog> | Findet den Nebel, der schon im Level ist, und ändert ihn
+for (TActorIterator<AExponentialHeightFog> It(GetWorld()); It; ++It)
+{
+    It->GetComponent()->SetFogDensity(0.08f);
+    It->GetComponent()->SetVolumetricFogScatteringDistribution(0.7f);
+}
+## AWeather::Get(this) | Regen, Schnee, Nässe und Gewitter. Extra von Klammer, in Unreal nimmt man dafür ein Plugin
+AWeather* Wetter = AWeather::Get(this);
+Wetter->SetRain(0.8f);       // 0 bis 1
+Wetter->SetWetness(0.9f);    // wie nass der Boden ist
+Wetter->SetWind(0.4f);
+Wetter->SetLightning(true);  // ab und zu blitzt es
+## AWeather::Strike(Entfernung) | Ein Blitz auf Kommando, der Donner kommt später. Extra von Klammer
+AWeather::Get(this)->Strike(20000.f);
+## AWeather::SetSnow und SetSnowCover | Flocken in der Luft und Schnee auf dem Boden. Extra von Klammer
+AWeather* Wetter = AWeather::Get(this);
+Wetter->SetSnow(0.7f);
+Wetter->SetSnowCover(1.f);
 # Filme aus dem Sequencer
 ## LoadObject<ULevelSequence>(nullptr, Pfad) | Holt einen Film. Der Pfad ist /Game/Cinematics/LS_ und der Name
 ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
