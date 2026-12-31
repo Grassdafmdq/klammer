@@ -494,9 +494,26 @@ GetWorld()->SweepSingleByChannel(Treffer, Von, Von - FVector(0.f, 0.f, 2000.f), 
 TArray<FOverlapResult> Nah;
 GetWorld()->OverlapMultiByChannel(Nah, GetActorLocation(), FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(500.f));
 UE_LOG(LogTemp, Display, TEXT("%d in der Nähe"), Nah.Num());
+## FRotationMatrix::MakeFromZ(Richtung) | Dreht etwas so, dass sein Oben in diese Richtung zeigt. Gut für Funken an einer Wand
+FHitResult Treffer;
+if (GetWorld()->LineTraceSingleByChannel(Treffer, GetActorLocation(), GetActorLocation() - FVector(0.f, 0.f, 3000.f), ECC_Visibility))
+{
+    const FRotator Weg = FRotationMatrix::MakeFromZ(Treffer.ImpactNormal).Rotator();
+    UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Impact")), Treffer.ImpactPoint, Weg);
+}
+## UGameplayStatics::SpawnDecalAtLocation(...) | Klebt ein Bild auf eine Fläche. Es gibt M_BulletHole, M_BulletHoleMetal, M_Scorch, M_Crack, M_Scratches, M_Handprint, M_Stain, M_Leaks und M_Cobweb
+FHitResult Treffer;
+if (GetWorld()->LineTraceSingleByChannel(Treffer, GetActorLocation(), GetActorLocation() - FVector(0.f, 0.f, 3000.f), ECC_Visibility))
+{
+    UMaterialInterface* Brandfleck = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/M_Scorch"));
+    UGameplayStatics::SpawnDecalAtLocation(this, Brandfleck, FVector(8.f, 120.f, 120.f), Treffer.ImpactPoint, (-Treffer.ImpactNormal).Rotation(), 20.f);
+}
 # Aussehen
 ## Mesh->SetStaticMesh(Netz) | Welche Form das Teil hat
 Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere")));
+## LoadObject<UStaticMesh>(nullptr, Pfad) | Holt ein eigenes Modell. Der Pfad ist /Game/Models/ und dann der Name aus dem Content Browser
+UStaticMesh* Kugel = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
+UE_LOG(LogTemp, Display, TEXT("%s ist %.0f cm hoch"), *Kugel->GetName(), Kugel->GetBoundingBox().GetSize().Z);
 ## Mesh->CreateAndSetMaterialInstanceDynamic(0) | Eigenes Material, dessen Farbe man ändern kann
 UMaterialInstanceDynamic* M = Mesh->CreateAndSetMaterialInstanceDynamic(0);
 M->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.2f, 0.f));
@@ -807,6 +824,66 @@ public:
 ## Spieler->SetActorLocation(APlayerStart) | Zurück zum Start
 AActor* Start = UGameplayStatics::GetActorOfClass(GetWorld(), APlayerStart::StaticClass());
 Spieler->SetActorLocation(Start->GetActorLocation() + FVector(0.f, 0.f, 100.f));
+##K UCameraComponent im Kopf | Ich-Perspektive: Die Kamera steckt in der Figur und dreht sich mit der Maus
+UCLASS()
+class AErstePerson : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(VisibleAnywhere) UCameraComponent* Kamera;
+
+    AErstePerson()
+    {
+        Kamera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
+        Kamera->SetupAttachment(GetCapsuleComponent());
+        Kamera->SetRelativeLocation(FVector(0.f, 0.f, 64.f));
+        Kamera->bUsePawnControlRotation = true;
+        GetMesh()->SetOwnerNoSee(true); // den eigenen Körper sieht man selbst nicht
+    }
+};
+##K BindKey mit Maustasten | Schießen und Zielen. Der Kommentar hinter BindKey steht am Handy auf dem Knopf
+UCLASS()
+class AMausHeld : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    bool bFeuert = false;
+
+    virtual void SetupPlayerInputComponent(UInputComponent* Eingabe) override
+    {
+        Super::SetupPlayerInputComponent(Eingabe);
+        Eingabe->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AMausHeld::FeuerAn); // Feuer
+        Eingabe->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AMausHeld::FeuerAus);
+        Eingabe->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AMausHeld::Ziele); // Zielen
+    }
+
+    void FeuerAn() { bFeuert = true; }
+    void FeuerAus() { bFeuert = false; }
+    void Ziele() { UE_LOG(LogTemp, Display, TEXT("Zielen")); }
+};
+##K Crouch() und UnCrouch() | Ducken. Vorher muss man es der Figur erlauben
+UCLASS()
+class ASchleicher : public ACharacter
+{
+    GENERATED_BODY()
+
+public:
+    ASchleicher()
+    {
+        GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+        GetCharacterMovement()->MaxWalkSpeedCrouched = 200.f;
+    }
+
+    virtual void SetupPlayerInputComponent(UInputComponent* Eingabe) override
+    {
+        Super::SetupPlayerInputComponent(Eingabe);
+        Eingabe->BindKey(EKeys::C, IE_Pressed, this, &ASchleicher::Ducken); // Ducken
+    }
+
+    void Ducken() { if (bIsCrouched) UnCrouch(); else Crouch(); }
+};
 # Schaden und Regeln
 ## UGameplayStatics::ApplyDamage(...) | Fügt einem Actor Schaden zu
 UGameplayStatics::ApplyDamage(Ziel, 25.f, nullptr, this, UDamageType::StaticClass());
@@ -866,6 +943,30 @@ public:
         DrawRect(FLinearColor::Red, 40.f, 80.f, 200.f, 20.f);
     }
 };
+##K ApplyPointDamage und IsOfType | Schaden an einer genauen Stelle, zum Beispiel für Kopftreffer
+UCLASS()
+class ARoboter : public AActor
+{
+    GENERATED_BODY()
+
+public:
+    float Leben = 100.f;
+
+    // Auslösen: UGameplayStatics::ApplyPointDamage(Ziel, 20.f, Richtung, Treffer, Controller, this, nullptr);
+    virtual float TakeDamage(float Schaden, const FDamageEvent& Ereignis, AController* Wer, AActor* Womit) override
+    {
+        if (Ereignis.IsOfType(FPointDamageEvent::ClassID))
+        {
+            const FHitResult& Treffer = static_cast<const FPointDamageEvent&>(Ereignis).HitInfo;
+            if (Treffer.ImpactPoint.Z > GetActorLocation().Z + 40.f) Schaden *= 3.f; // weit oben getroffen
+        }
+        Leben -= Schaden;
+        if (Leben <= 0.f) Destroy();
+        return Schaden;
+    }
+};
+## UGameplayStatics::PlayWorldCameraShake(...) | Die Kamera wackelt. Je näher am Ort, desto stärker
+UGameplayStatics::PlayWorldCameraShake(this, UCameraShakeBase::StaticClass(), GetActorLocation(), 500.f, 2500.f);
 # Level und Menüs
 ## UGameplayStatics::OpenLevel(Welt, Name) | Öffnet ein anderes Level deines Spiels
 // Der Name muss so heißen wie oben links in der Welt-Ansicht

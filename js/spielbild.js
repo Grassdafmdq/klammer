@@ -18,7 +18,7 @@ export class SpielBild {
       case '3l': li.push(o); break; case 'snd': break; case 'w': b.title = o[3]; break; case 'lock': b.sperre(!!o[1]); break; case 'cur': break;
       default: (D ??= []).push(o); }
     sz.linien(li); if (D || this.flaeche) { b.c.save(); b.c.setTransform(1, 0, 0, 1, 0, 0); b.c.clearRect(0, 0, b.cv.width, b.cv.height); b.c.restore(); b.hist = []; for (const o of D || []) if (o[0] !== 'c') { male(b.c, o, b); b.hist.push(o); } this.flaeche = !!D; }
-    if (stumm) return; b.fk?.stell(); sz.bild(b.still ? 1 / 60 : this.fest); this.schilder(); if (b.ui.size) b.schilder(); const c = sz.cam, v = c.getWorldDirection(this.v ??= new T.Vector3()); for (const i of Ton.laeuft()) { const m = Ton.mit(i); if (m?.t) { const t = sz.t.get(m.t); if (t) Ton.ort(i, t.p); } } Ton.hoerer(c.position.toArray(), v.toArray(), [0, 1, 0]);
+    if (stumm || !b.still && sz.voll()) return; b.fk?.stell(); sz.bild(b.still ? 1 / 60 : this.fest); this.schilder(); if (b.ui.size) b.schilder(); const c = sz.cam, v = c.getWorldDirection(this.v ??= new T.Vector3()); for (const i of Ton.laeuft()) { const m = Ton.mit(i); if (m?.t) { const t = sz.t.get(m.t); if (t) Ton.ort(i, t.p); } } Ton.hoerer(c.position.toArray(), v.toArray(), [0, 1, 0]);
     if (b.werte) { const t = performance.now(); if (t - (this.wt || 0) > 400) { this.wt = t; b.werte.textContent = `${Math.round(1000 / Math.max(1, sz.ms))} FPS\n${sz.ms.toFixed(1)} ms\n${(sz.stats.d || 0).toLocaleString('de')} Dreiecke\n${sz.stats.a || 0} Aufrufe\n${sz.t.size} Teile`; } }
   }
   ton(o) { if (this.b.still) return; const t = o.t && this.sz.t.get(o.t); Ton.spiele({ ...o, p: t ? t.p : o.p || null }); }

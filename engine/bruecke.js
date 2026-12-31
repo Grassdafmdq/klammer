@@ -3,7 +3,7 @@ export const S = { FRAME: 0, IN: 1, INLEN: 2, MX: 3, MY: 4, MB: 5, WHEEL: 6, LX:
 export class Halt extends Error { constructor() { super('halt'); this.name = 'Halt'; } }
 const dec = new TextDecoder(), enc = new TextEncoder();
 export class Bruecke {
-  /** opt: {sab, test, inputs:[...], scen:{frames, keys:[[code,a,b]], clicks:[[x,y,f,id]]}} */
+  /** opt: {sab, test, inputs:[...], scen:{frames, keys:[[code,a,b]], clicks:[[x,y,f,id]], halte:[[Maustaste,a,b]], maus:[[a,b,dx,dy]]}} */
   constructor(opt) {
     this.o = opt; this.test = !!opt.test; this.i = opt.sab ? new Int32Array(opt.sab) : null; this.b = opt.sab ? new Uint8Array(opt.sab) : null;
     this.out = ''; this.frames = []; this.n = 0; this.t0 = performance.now(); this.now = 0; this.last = this.t0; this.fps = 60; this.inputs = [...(opt.inputs || [])]; this.pressBase = this.i ? this.i.slice(S.PRESS, S.PRESS + 400) : null; this.click = this.i ? [this.i[S.CL], this.i[S.CR]] : [0, 0];
@@ -48,11 +48,12 @@ export class Bruecke {
     const now = new Set(); if (this.test) { for (const [k] of this.scen.keys || []) if (this.held(k)) now.add(k); for (const k of now) if (!this.downPrev.has(k)) this.edge.add(k); }
     else for (let k = 0; k < 400; k++) { if (this.i[S.KEY + k] > 0) now.add(k); const p = this.i[S.PRESS + k]; if (p !== this.pressBase[k]) { this.pressBase[k] = p; this.edge.add(k); } }
     for (const k of this.downPrev) if (!now.has(k)) this.up.add(k); for (const k of this.edge) if (!now.has(k) && !this.downPrev.has(k)) this.up.add(k); this.downPrev = now;
-    if (this.test) { const c = (this.scen.clicks || []).find(c => c[2] === this.n); this.clicked = [c && !c[3] ? 1 : 0, 0]; if (c) this.mpos = [c[0], c[1]]; }
+    if (this.test) { const c = (this.scen.clicks || []).find(c => c[2] === this.n); this.clicked = [c && !c[3] ? 1 : 0, 0]; if (c) this.mpos = [c[0], c[1]]; for (const [b, a] of this.scen.halte || []) if (a === this.n) this.clicked[b]++; this.dLook = [0, 0]; for (const [a, z, x, y] of this.scen.maus || []) if (this.n >= a && this.n < z) { this.dLook[0] += x; this.dLook[1] += y; } }
     else { const a = this.i[S.CL], b = this.i[S.CR]; this.clicked = [a - this.click[0], b - this.click[1]]; this.click = [a, b]; const x = this.i[S.LX], y = this.i[S.LY]; this.dLook = [x - this.look[0], y - this.look[1]]; this.look = [x, y]; const w = this.i[S.WHEEL]; this.dWheel = w - this.wheel; this.wheel = w; }
+    this.mauf = [0, 1].map(b => { const an = this.mdown(b), war = (this.mvor ??= [false, false])[b]; this.mvor[b] = an || this.clicked[b] > 0; return war && !an && !this.clicked[b]; });
   }
   mouse() { return this.test ? (this.mpos || [0, 0]) : [this.i[S.MX], this.i[S.MY]]; }
-  mdown(b = 0) { return this.test ? !!(this.scen.clicks || []).find(c => !c[3] && this.n >= c[2] && this.n < c[2] + 4) && !b : !!(this.i[S.MB] & (1 << b)); }
+  mdown(b = 0) { return this.test ? (this.scen.halte || []).some(h => h[0] === b && this.n >= h[1] && this.n < h[2]) || !!(this.scen.clicks || []).find(c => !c[3] && this.n >= c[2] && this.n < c[2] + 4) && !b : !!(this.i[S.MB] & (1 << b)); }
   hover() { return this.test ? 0 : this.i[S.HOVER]; }
   /** Klicks auf Objekte und Knöpfe: [[Art, id, Text]] */
   events() {

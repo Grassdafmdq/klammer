@@ -1,7 +1,7 @@
 // Teile verrechnen: Vereinen, Ausschneiden, Schnittmenge und wieder Trennen. In Roblox Studio heißt das Union, Negate, Intersect und Separate, in Unreal Boolean.
 // Das Ergebnis ist ein Formen-Knotenplan. Die alten Teile stehen in M.o.teile, damit man sie zurückholen kann.
 import { quat, winkel, qmal, qinv, qdreh, groesse } from './welt2.js';
-import { heile, D, pins } from './kn-formen.js';
+import { heile, D, pins, TEILFORMEN, teilenetz } from './kn-formen.js';
 import { ordne } from './graph.js';
 const M4 = 4, rd = (v, s = 1e4) => Math.round(v * s) / s + 0, OHNE = { figur: 'Figuren', auto: 'Autos', punkt: 'Punkte', leiter: 'Leitern', sitz: 'Sitze', fahrersitz: 'Sitze', start: 'Startpunkte' };
 /** Drehung als Winkel um X, Y, Z in der Reihenfolge der Knoten */
@@ -9,20 +9,22 @@ export const eulerN = ([x, y, z, w]) => { const m20 = 2 * (x * z - w * y), m21 =
 /** warum ein Teil nicht mitmachen kann, sonst null */
 export const hindernis = (o, P) => OHNE[o.form] ? `${OHNE[o.form]} kann man nicht verrechnen.` : o.form === 'modell' && !teileVon(o, P) ? 'Das geht nur mit einfachen Teilen und mit Formen, die du so gemacht hast.' : null;
 export const planZu = (o, P) => (o?.modell?.startsWith('kn:') ? P.formen.find(f => f.id === o.modell.slice(3).split('?')[0]) : null), teileVon = (o, P) => planZu(o, P)?.o?.teile || null;
+const einfach = o => TEILFORMEN.includes(o.form) && !o.teile && !o.neg;
 /** nur was für die Form zählt */
-const kern = o => { const r = { form: o.form, p: o.p, r: o.r, g: o.g, farbe: o.farbe, mat: o.mat, name: o.name }; for (const k of ['neg', 'durch', 'glanz', 'x', 'anker', 'fest']) if (o[k]) r[k] = o[k]; return structuredClone(r); };
-/** Knotenplan aus Teilen. art: union, inter. L: [{form, p, r, g, farbe, mat, neg, teile?, c?, m?}], alles vom Ursprung aus */
+const kern = o => { const r = { form: o.form, p: o.p, r: o.r, g: o.g, farbe: o.farbe, mat: o.mat, name: o.name }; for (const k of ['neg', 'durch', 'glanz', 'x', 'anker', 'fest', 'fase']) if (o[k] || k === 'fase' && o[k] === 0) r[k] = o[k]; return structuredClone(r); };
+/** Knotenplan aus Teilen. art: union, inter oder join (nur zusammengelegt, nichts verrechnet). L: [{form, p, r, g, farbe, mat, neg, teile?, c?, m?}], alles vom Ursprung aus */
 export function planAus(L, art, hoch) {
+  if (art === 'join' && L.every(einfach)) return heile({ hoch, k: [{ i: 1, a: 'Teile', w: {}, o: {}, x: 0, y: 0 }, { i: 2, a: 'Output', w: {}, o: {}, x: 260, y: 0 }], d: [[1, 'Geometry', 2, 'Geometry']], kom: [], o: {} });
   const k = [], d = [], z = hoch === 'z', V = ([x, y, c]) => (z ? [-c, x, y] : [x, y, c]).map(v => rd(v / M4)), G = ([x, y, c], s = M4) => (z ? [c, x, y] : [x, y, c]).map(v => rd(v / s)), Q = q => (z ? [q[2], -q[0], -q[1], q[3]] : q);
   const dazu = (a, w = {}, o = {}, mehr = {}) => { k.push({ i: k.length + 1, a, w, o, ...mehr }); return k.length; }, draht = (a, x, b, y) => d.push([a, x, b, y]);
   const form = o => {
-    const g = groesse(o), T = { t: o.name }, up = [0, 0, 0]; let i, sk = G(g), aus = 'Mesh'; if (o.teile) { i = rechne(o.teile, o.art || 'union'); aus = k[i - 1].a === 'Boolean' || k[i - 1].a === 'Cube' ? 'Mesh' : 'Geometry'; sk = G(o.sk || [1, 1, 1], 1); }
+    const g = groesse(o), T = { t: o.name }, up = [0, 0, 0]; let i, sk = G(g), aus = 'Mesh'; if (o.teile) { i = rechne(o.teile, o.art || 'union'); aus = raus(i); sk = G(o.sk || [1, 1, 1], 1); }
     else if (o.form === 'kugel') i = dazu('UVSphere', { Segments: 32, Rings: 16 }, {}, T); else if (o.form === 'zylinder') i = dazu('Cylinder', { Vertices: 32 }, {}, T); else if (o.form === 'kegel') { i = dazu('Cone', { Vertices: 32 }, {}, T); up[1] = -g[1] / 2; } else if (o.form === 'rampe' || o.form === 'ecke') i = dazu('Wedge', {}, { art: o.form === 'ecke' ? 'ecke' : 'rampe' }, T); else if (o.form === 'kapsel') i = dazu('Capsule', { Radius: .5, Length: 1 }, {}, T), sk = G([g[0], g[1] / 2, g[2]]); else if (o.form === 'ring') i = dazu('Torus', { 'Major Segments': 40, 'Minor Segments': 14, 'Major Radius': .36, 'Minor Radius': .14 }, {}, T); else { i = dazu('Cube', { Size: sk }, {}, T); sk = [1, 1, 1]; }
     const q = quat(o.r), p = qdreh(q, up).map((v, j) => v + o.p[j]), w = {}, quer = z && !o.teile && o.form === 'rampe'; if (quer) sk = [g[0], g[2], g[1]].map(v => rd(v / M4)); /* in Unreal liegt die Rampe quer */ const t = V(p), r = eulerN(quer ? qmal(Q(q), [0, 0, -Math.SQRT1_2, Math.SQRT1_2]) : Q(q)); if (t.some(Boolean)) w.Translation = t; if (r.some(Boolean)) w.Rotation = r; if (sk.some(v => v !== 1)) w.Scale = sk; if (Object.keys(w).length) { const n = dazu('Transform', w); draht(i, aus, n, 'Geometry'); i = n; aus = 'Geometry'; }
     if (!o.teile) { const n = dazu('SetMaterial', { Color: o.farbe }, { stoff: o.mat }); draht(i, aus, n, 'Geometry'); i = n; } return i;
   };
   const raus = i => ({ Boolean: 'Mesh', Cube: 'Mesh', UVSphere: 'Mesh', Cylinder: 'Mesh', Cone: 'Mesh', Wedge: 'Mesh', Capsule: 'Mesh', Torus: 'Mesh' }[k[i - 1].a] || 'Geometry');
-  const rechne = (T, a) => { const plus = T.filter(o => !o.neg).map(form), minus = T.filter(o => o.neg).map(form); let i = plus[0]; if (plus.length > 1) { const n = dazu('Boolean', {}, { art: a }); draht(i, raus(i), n, 'Mesh 1'); for (const q of plus.slice(1)) draht(q, raus(q), n, 'Mesh 2'); i = n; } if (minus.length) { const n = dazu('Boolean', {}, { art: 'diff' }); draht(i, raus(i), n, 'Mesh 1'); for (const q of minus) draht(q, raus(q), n, 'Mesh 2'); i = n; } return i; };
+  const rechne = (T, a) => { const plus = T.filter(o => !o.neg).map(form), minus = T.filter(o => o.neg).map(form); let i = plus[0]; if (plus.length > 1 && a === 'join') { const n = dazu('Join'); for (const q of plus) draht(q, raus(q), n, 'Geometry'); i = n; } else if (plus.length > 1) { const n = dazu('Boolean', {}, { art: a }); draht(i, raus(i), n, 'Mesh 1'); for (const q of plus.slice(1)) draht(q, raus(q), n, 'Mesh 2'); i = n; } if (minus.length) { const n = dazu('Boolean', {}, { art: 'diff' }); draht(i, raus(i), n, 'Mesh 1'); for (const q of minus) draht(q, raus(q), n, 'Mesh 2'); i = n; } return i; };
   const i = rechne(L, art), e = dazu('Output'); draht(i, raus(i), e, 'Geometry');
   const M = heile({ hoch, k, d, kom: [], o: {} }); const steckt = new Set(d.map(q => q[2] + ':' + q[3])); ordne(M, q => { const s = pins(q); return [D[q.a].b || 150, 38 + 18 * (s.aus.length + (D[q.a].wahl?.length || 0) * 1.3) + s.ein.reduce((h, e) => h + (e.t === 'v' && !steckt.has(q.i + ':' + e.n) ? 74 : 18), 0) + (D[q.a].vor ? 118 : 0)]; }); return M;
 }
@@ -30,6 +32,7 @@ export function planAus(L, art, hoch) {
 export function verrechne(L, art, P, name, id) {
   const fest = L.filter(o => !o.neg); if (!fest.length) throw new Error('Mindestens ein Teil darf nicht ausgeschnitten sein.'); const H = fest[0], q0 = quat(H.r), iq = qinv(q0), p0 = H.p;
   const T = L.map(o => { const e = kern(o); e.p = qdreh(iq, o.p.map((v, i) => v - p0[i])).map(v => rd(v)); e.r = winkel(qmal(iq, quat(o.r))).map(v => rd(v)); const N = teileVon(o, P); if (N) { const m = P.modelle.find(x => x.id === o.modell), sk = o.g.map((v, i) => v / (m.g[i] || 1)), c = (m.c || [0, 0, 0]).map((v, i) => v * sk[i]); e.teile = structuredClone(N); e.art = planZu(o, P).o.art; e.sk = sk.map(v => rd(v)); e.c = m.c; const v = qdreh(quat(e.r), c); e.p = e.p.map((x, i) => rd(x - v[i])); e.g = [...o.g]; } return e; });
+  if (art === 'join') for (let i = 0; i < T.length; i++) { const e = T[i]; if (e.art !== 'join' || e.neg || e.sk.some(v => Math.abs(v - e.sk[0]) > 1e-3)) continue; const q = quat(e.r), s = e.sk[0]; const L2 = e.teile.map(t => ({ ...t, p: qdreh(q, t.p.map(v => v * s)).map((v, j) => rd(v + e.p[j])), r: winkel(qmal(q, quat(t.r))).map(v => rd(v)), g: t.g.map(v => rd(v * s)), ...(t.fase ? { fase: rd(t.fase * s) } : {}), ...(t.sk ? { sk: t.sk.map(v => rd(v * s)) } : {}) })); T.splice(i, 1, ...L2); i--; }
   const M = planAus(T, art, P.lang === 'cpp' ? 'z' : 'y'); return { M: { ...M, id, name, o: { ...M.o, teile: T, art, siegel: siegel(M) } }, p: p0, r: H.r };
 }
 /** holt die alten Teile aus einer verrechneten Form zurück, dort, wo die Form jetzt steht */
@@ -69,3 +72,8 @@ export function zellen(teile, art, grenze = 120) {
 }
 /** Kennung der Knoten: wer sie von Hand ändert, bekommt wieder die gewöhnliche Kollision */
 export const siegel = M => JSON.stringify([M.k.map(k => [k.i, k.a, k.w, k.o]), M.d]);
+/** legt Teile ohne Studio zu einem Modell zusammen, zum Beispiel für Vorlagen. Ergibt {M, g, c}: Plan, Größe und Mitte in Studs */
+export function legeZusammen(L, name, id, hoch = 'z') {
+  const teile = L.map(o => ({ form: 'block', p: [0, 0, 0], r: [0, 0, 0], farbe: '#a3a2a5', mat: 'Plastic', name: 'Teil', ...o })), M = { ...planAus(teile, 'join', hoch), id, name }; M.o = { teile, art: 'join', siegel: siegel(M) }; const p = teilenetz(teile, hoch).p, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], z = hoch === 'z';
+  for (let i = 0; i < p.length; i += 3) { const q = z ? [p[i + 1], p[i + 2], -p[i]] : [p[i], p[i + 1], p[i + 2]]; for (let j = 0; j < 3; j++) { if (q[j] < a[j]) a[j] = q[j]; if (q[j] > b[j]) b[j] = q[j]; } } return { M, g: b.map((v, i) => (v - a[i]) * M4), c: b.map((v, i) => (v + a[i]) / 2 * M4) };
+}
