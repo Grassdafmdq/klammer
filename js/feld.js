@@ -15,7 +15,10 @@ export { el };
 export const MAUS = 1000;
 const TN = { LEFT: 263, RIGHT: 262, UP: 265, DOWN: 264, SPACE: 32, RETURN: 257, ENTER: 257, LSHIFT: 340, LEFT_SHIFT: 340, ESCAPE: 0, Left: 263, Right: 262, Up: 265, Down: 264, space: 32, Return: 257, Space: 32, LeftShift: 340, SpaceBar: 32, LeftMouseButton: MAUS, RightMouseButton: MAUS + 1 }, k = s => TN[s] ?? (/^[A-Za-z0-9]$/.test(s) ? s.toUpperCase().charCodeAt(0) : 0);
 /** Aufschrift der Knöpfe in C++: der Kommentar hinter BindKey, zum Beispiel BindKey(EKeys::R, …); // Nachladen */
-export const tastenNamen = code => { const N = {}; for (const m of code.matchAll(/BindKey\(\s*EKeys::(\w+)[^\n]*;[ \t]*\/\/[ \t]*(\S[^\n\r]{0,13})(?=[\r\n]|$)/g)) if (k(m[1])) N[k(m[1])] ??= m[2].trim(); return N; };
+export const tastenNamen = code => { const N = {}; for (const m of code.matchAll(/BindKey\(\s*EKeys::(\w+)[^\n]*;[ \t]*\/\/[ \t]*(\S[^\n\r]{0,13})(?=[\r\n]|$)/g)) if (k(m[1])) N[k(m[1])] ??= m[2].trim();
+  // Luau: der Titel aus ContextActionService:SetTitle, sonst der Name der Aktion
+  for (const m of code.matchAll(/:BindAction\(\s*["']([^"'\n]+)["']/g)) { const z = /,\s*(?:true|false)\s*,\s*Enum\.(?:KeyCode|UserInputType)\.(\w+)[^)\n]*\)/.exec(code.slice(m.index, m.index + 4000)), t = z && (/^MouseButton([12])$/.exec(z[1]) ? MAUS - 1 + +z[1].slice(-1) : k(z[1])); if (t) N[t] ??= (code.match(new RegExp(`:SetTitle\\(\\s*["']${m[1].replace(/[^\wÄÖÜäöüß -]/g, '.')}["']\\s*,\\s*["']([^"'\\n]+)["']`))?.[1] || m[1]).slice(0, 14); }
+  return N; };
 export function tastenAus(code, l) {
   const r = new Set(), add = (re, f) => { for (const m of code.matchAll(re)) r.add(f(m[1])); };
   if (l === 'py') { add(/\bK_(\w+)/g, k); add(/onkey(?:press)?\([^,]+,\s*["'](\w+)["']/g, k); if (/ursina/.test(code)) { add(/held_keys\[["'](\w)["']\]/g, k); if (/["']space["']/.test(code)) r.add(32); add(/["'](left|right|up|down) arrow["']/g, s => k(s.toUpperCase())); add(/key == ["'](\w)["']/g, k); if (/FirstPersonController/.test(code)) [87, 65, 83, 68, 32].forEach(x => r.add(x)); } } else if (l === 'cpp') { add(/\bKEY_(\w+)/g, k); add(/\bEKeys::(\w+)/g, k); if (/CAMERA_(FIRST|FREE|THIRD)/.test(code)) [87, 65, 83, 68].forEach(x => r.add(x)); } else if (l === 'lua') { [87, 65, 83, 68, 32].forEach(x => r.add(x)); add(/KeyCode\.(\w+)/g, k); add(/UserInputType\.MouseButton([12])/g, s => MAUS - 1 + +s); }

@@ -184,6 +184,7 @@ Camera->AddOrUpdateBlendable(Effekt, 1.0f);
 
 **Aufgabe:** Mit der Taste **N** geht die Nachtsicht an, mit dem nächsten Druck wieder aus.`, tipp: 'Merk dir in `bAn`, ob der Effekt an ist, und dreh den Wert mit `bAn = !bAn;` um.', tasten: [[78, 40, 50]], bilder: 100, code: `#include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 
@@ -212,6 +213,8 @@ public:
         Arm->bUsePawnControlRotation = true;
         Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
         Camera->SetupAttachment(Arm);
+        bUseControllerRotationYaw = false; // die Figur schaut dorthin, wohin sie läuft
+        GetCharacterMovement()->bOrientRotationToMovement = true;
     }
 
     virtual void BeginPlay() override
@@ -326,6 +329,8 @@ public:
         Arm->bUsePawnControlRotation = true;
         Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
         Camera->SetupAttachment(Arm);
+        bUseControllerRotationYaw = false; // die Figur schaut dorthin, wohin sie läuft
+        GetCharacterMovement()->bOrientRotationToMovement = true;
     }
 
     virtual void BeginPlay() override

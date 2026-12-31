@@ -30,7 +30,7 @@ local function alles(neu)
 		geh(o, fertig ~= nil)
 	end end
 	for _, e in ORTE do geh(e) end; for _, z in r do if z.pp then z.pp = id[z.pp] or "" end end
-	local L = METH.GetService(game, "Lighting"); r["@licht"] = ding(L, WAS.licht); r["@W"] = { k = "Workspace", n = "", p = "", w = { Gravity = workspace.Gravity, FallenPartsDestroyHeight = workspace.FallenPartsDestroyHeight, GlobalWind = packe(workspace.GlobalWind) } }; r["@erde"] = ding(workspace.Terrain, { "WaterColor", "WaterTransparency", "WaterWaveSize", "WaterWaveSpeed", "WaterReflectance" }); return r, drin
+	local L = METH.GetService(game, "Lighting"); r["@licht"] = ding(L, WAS.licht); r["@W"] = { k = "Workspace", n = "", p = "", w = { Gravity = workspace.Gravity, FallenPartsDestroyHeight = workspace.FallenPartsDestroyHeight, GlobalWind = packe(workspace.GlobalWind) } }; r["@erde"] = ding(workspace.Terrain, { "WaterColor", "WaterTransparency", "WaterWaveSize", "WaterWaveSpeed", "WaterReflectance", "PlantDryness" }); return r, drin
 end
 -- Dienste, die es nur im Studio gibt
 local wahl = {}; for _, i in WAS.wahl do if T[i] then wahl[#wahl + 1] = T[i] end end

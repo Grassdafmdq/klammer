@@ -1,10 +1,25 @@
 // Bühne: zeigt 2D-Befehle, 3D-Szenen und Roblox-Oberflächen und nimmt Tasten, Maus und Finger entgegen.
 import { S } from '../engine/bruecke.js';
+import { schrift, trenne } from './schriften.js';
 const FONT = { mono: '"JetBrains Mono",monospace', sans: 'Arial,Helvetica,sans-serif' };
 export const TASTEN = { Space: 32, Enter: 257, Escape: 256, Tab: 258, Backspace: 259, ArrowRight: 262, ArrowLeft: 263, ArrowDown: 264, ArrowUp: 265, ShiftLeft: 340, ShiftRight: 340, ControlLeft: 341, ControlRight: 341, AltLeft: 342 };
 for (let i = 65; i < 91; i++) TASTEN['Key' + String.fromCharCode(i)] = i; for (let i = 0; i < 10; i++) TASTEN['Digit' + i] = 48 + i;
 const el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; p?.append(e); return e; };
 let ton; const beep = (f, d) => { try { ton ??= new AudioContext(); const o = ton.createOscillator(), g = ton.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, ton.currentTime); g.gain.exponentialRampToValueAtTime(.001, ton.currentTime + d); o.connect(g).connect(ton.destination); o.start(); o.stop(ton.currentTime + d); } catch { } };
+/** Text mit Auszeichnung wie bei RichText: b, i, u, s, br, font mit color, size, face und transparency. Alles andere bleibt Text */
+function reich(ziel, text) {
+  ziel.textContent = ''; const zeichen = t => t.replace(/&(lt|gt|quot|apos|amp);/g, (_, k) => ({ lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' })[k]), wo = [ziel]; let i = 0;
+  for (const m of text.matchAll(/<(\/?)(b|i|u|s|uc|uppercase|sc|smallcaps|font|br|stroke)\b([^<>]*?)\/?>/gi)) {
+    if (m.index > i) wo.at(-1).append(zeichen(text.slice(i, m.index))); i = m.index + m[0].length; const k = m[2].toLowerCase(); if (k === 'br') { wo.at(-1).append(document.createElement('br')); continue; }
+    if (m[1]) { if (wo.length > 1) wo.pop(); continue; } const e = document.createElement('span'), a = n => (m[3].match(new RegExp(`${n}\\s*=\\s*["']([^"']*)["']`, 'i')) || [])[1];
+    if (k === 'b') e.style.fontWeight = 800; if (k === 'i') e.style.fontStyle = 'italic'; if (k === 'u') e.style.textDecoration = 'underline'; if (k === 's') e.style.textDecoration = 'line-through'; if (k[0] === 'u' && k[1]) e.style.textTransform = 'uppercase'; if (k === 'sc' || k === 'smallcaps') e.style.fontVariant = 'small-caps';
+    if (k === 'font') { const f = a('color'), g = a('size'), n = a('face'), d = a('transparency'), w = a('weight'); if (f && /^(#[\da-f]{3,8}|rgb\([\d\s,.]+\))$/i.test(f)) e.style.color = f; if (+g > 0) e.style.fontSize = Math.min(200, +g) + 'px'; if (n) [e.style.fontFamily, e.style.fontWeight] = schrift(n); if (w) e.style.fontWeight = { thin: 100, light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, heavy: 900 }[w] || +w || ''; if (+d > 0) e.style.opacity = 1 - d; }
+    if (k === 'stroke') { const f = a('color') || '#000'; if (/^#[\da-f]{3,8}$|^rgb\([\d\s,.]+\)$/i.test(f)) e.style.textShadow = `0 0 2px ${f},1px 1px 1px ${f},-1px -1px 1px ${f}`; } wo.at(-1).append(e); wo.push(e);
+  }
+  if (i < text.length) wo.at(-1).append(zeichen(text.slice(i)));
+}
+/** nur die ersten n Zeichen zeigen (MaxVisibleGraphemes) */
+function kuerze(e, n) { for (const k of [...e.childNodes]) { if (k.nodeType === 3) { const z = [...k.data]; if (z.length > n) k.data = z.slice(0, n).join(''); n = Math.max(0, n - z.length); } else n = kuerze(k, n); } return n; }
 export function male(c, o, st) {
   const f = (col, lw) => { if (lw > 0) { c.lineWidth = lw; c.strokeStyle = col; c.stroke(); } else { c.fillStyle = col; c.fill(); } };
   switch (o[0]) {
@@ -16,7 +31,7 @@ export function male(c, o, st) {
     case 'a': c.beginPath(); c.ellipse(o[1], o[2], o[3], o[4], 0, o[5], o[6]); f(o[7], o[8] || 1); break;
     case 'l': c.beginPath(); c.lineCap = o[7] ? 'round' : 'butt'; c.moveTo(o[1], o[2]); c.lineTo(o[3], o[4]); f(o[5], Math.max(o[6], .5)); break;
     case 'p': { const p = o[1]; c.beginPath(); for (let i = 0; i < p.length; i += 2) c[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); if (o[4]) c.closePath(); c.lineJoin = 'round'; f(o[2], o[3]); break; }
-    case 't': c.font = `${o[8] ? 'bold ' : ''}${o[4]}px ${FONT[o[7]] || FONT.sans}`; c.textBaseline = 'top'; c.textAlign = ['left', 'center', 'right'][o[6]] || 'left'; c.fillStyle = o[5]; String(o[1]).split('\n').forEach((z, i) => c.fillText(z, o[2], o[3] + i * o[4] * 1.2)); break;
+    case 't': { const [name, text] = trenne(String(o[1])), [fam, dick] = name ? schrift(name) : [FONT[o[7]] || FONT.sans, o[8] ? 700 : 400]; c.font = `${dick} ${o[4]}px ${fam}`; c.textBaseline = 'top'; c.textAlign = ['left', 'center', 'right'][o[6]] || 'left'; c.fillStyle = o[5]; text.split('\n').forEach((z, i) => c.fillText(z, o[2], o[3] + i * o[4] * 1.2)); break; }
     case 's': { const [, x, y, w, h, a, tr, ops] = o; c.save(); c.translate(x, y); c.globalAlpha *= a; if (tr) { if (tr[0]) { c.translate(w / 2, h / 2); c.rotate(tr[0]); c.translate(-w / 2, -h / 2); } c.scale(tr[1], tr[2]); } if (!tr) { c.beginPath(); c.rect(0, 0, w, h); c.clip(); } for (const q of ops) male(c, q, st); c.restore(); break; }
     case 'm': c.save(); c.translate(o[1], o[2]); c.rotate(o[5] * Math.PI / 180); c.scale(o[6], o[6]); c.translate(-o[3], -o[4]); break;
     case 'm-': c.restore(); break;
@@ -78,8 +93,7 @@ export class Buehne {
   }
   ereignis(art, id, text = '') { if (!this.i) return; const b = new TextEncoder().encode(text).slice(0, art === 9 ? 24000 : 2000); if (b.length) new Uint8Array(this.sab).set(b, S.TEXTS); const k = S.EV + (this.i[S.EVW] % S.EVN) * 3; this.i[k] = art; this.i[k + 1] = id; this.i[k + 2] = b.length; Atomics.add(this.i, S.EVW, 1); }
   baue() {
-    const da = new Set(), px = (s, o) => `calc(${(s * 100).toFixed(3)}% + ${o}px)`, ent = s => s.replace(/<[^>]*>/g, '');
-    const F = { GothamBold: '700', GothamBlack: '900', GothamMedium: '600', SourceSansBold: '700', FredokaOne: '700', LuckiestGuy: '900', Bangers: '900', ArialBold: '700', BuilderSansBold: '700', Cartoon: '700' };
+    const da = new Set(), px = (s, o) => `calc(${(s * 100).toFixed(3)}% + ${o}px)`;
     const eins = (n, p, lay, i) => {
       da.add(n.id); let e = this.ui.get(n.id); const tag = n.k === 'TextButton' || n.k === 'ImageButton' ? 'button' : n.k === 'TextBox' ? 'input' : 'div'; if (!e) { e = el(tag, 'g ' + n.k); this.ui.set(n.id, e); e.dataset.name = n.n; if (tag === 'button') { e.onclick = ev => { ev.stopPropagation(); this.ereignis(1, n.id); }; e.onpointerenter = () => this.ereignis(4, n.id); e.onpointerleave = () => this.ereignis(5, n.id); } if (tag === 'input') { e.onchange = () => this.ereignis(3, n.id, e.value); e.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') e.blur(); }; } }
       if (p.children[i] !== e) p.insertBefore(e, p.children[i] || null); const s = {};
@@ -90,10 +104,10 @@ export class Buehne {
         if (n.rad?.[0] >= .5) s.borderRadius = '9999px'; if (!lay) { s.left = px(n.p[0], n.p[1]); s.top = px(n.p[2], n.p[3]); } if (n.gr) s.background = `linear-gradient(${90 + n.gr[2]}deg,${n.gr[0]},${n.gr[1]})`;
         if (n.pad) s.padding = `${n.pad[0][3]}px ${n.pad[1][1]}px ${n.pad[1][3]}px ${n.pad[0][1]}px`; if (n.lay) Object.assign(s, { flexDirection: n.lay[0] === 'Horizontal' ? 'row' : 'column', gap: n.lay[1] + 'px', [n.lay[0] === 'Horizontal' ? 'justifyContent' : 'alignItems']: { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[n.lay[2]], [n.lay[0] === 'Horizontal' ? 'alignItems' : 'justifyContent']: { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[n.lay[3]] });
         if (n.grid) Object.assign(s, { flexWrap: 'wrap', gap: `${n.grid[1][3]}px ${n.grid[1][1]}px`, alignContent: 'flex-start', justifyContent: n.grid[3] === 'Center' ? 'center' : 'flex-start' });
-        if ('Text' in n) { const g = n.TextScaled ? Math.max(9, Math.min(60, (n.s[3] + n.s[2] * (p.offsetHeight || this.H)) * .62, 1.7 * (n.s[1] + n.s[0] * (p.offsetWidth || this.W)) / Math.max(1, String(n.Text).length))) : n.TextSize; Object.assign(s, { color: n.TextTransparency >= 1 ? 'transparent' : n.tc, fontSize: g + 'px', fontWeight: F[n.font] || '400', fontFamily: 'Archivo,Arial,sans-serif', lineHeight: 1.15, textAlign: { Left: 'left', Center: 'center', Right: 'right' }[n.xa], justifyContent: { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[n.xa], alignItems: { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[n.ya], whiteSpace: n.TextWrapped || n.TextScaled ? 'normal' : 'pre', textShadow: n.TextStrokeTransparency < 1 ? `0 0 2px ${n.sc},1px 1px 1px ${n.sc},-1px -1px 1px ${n.sc}` : 'none' }); }
+        if ('Text' in n) { const g = n.TextScaled ? Math.max(9, Math.min(60, (n.s[3] + n.s[2] * (p.offsetHeight || this.H)) * .62, 1.7 * (n.s[1] + n.s[0] * (p.offsetWidth || this.W)) / Math.max(1, String(n.Text).length))) : n.TextSize; Object.assign(s, { color: n.TextTransparency > 0 ? `color-mix(in srgb, ${n.tc} ${Math.max(0, 1 - n.TextTransparency) * 100}%, transparent)` : n.tc, fontSize: g + 'px', fontWeight: schrift(n.font)[1], fontFamily: schrift(n.font)[0], fontStyle: n.font === 'SourceSansItalic' ? 'italic' : '', lineHeight: 1.15 * (n.LineHeight || 1), textAlign: { Left: 'left', Center: 'center', Right: 'right' }[n.xa], justifyContent: { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[n.xa], alignItems: { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[n.ya], whiteSpace: n.TextWrapped || n.TextScaled ? 'pre-wrap' : 'pre', textShadow: n.TextStrokeTransparency < 1 && n.TextTransparency < .9 ? `0 0 2px ${n.sc},1px 1px 1px ${n.sc},-1px -1px 1px ${n.sc}` : 'none' }); }
       }
       if (n.Image && this.sb) s.backgroundImage = `url(${this.sb.bildadresse(n.Image)})`, s.backgroundSize = '100% 100%';
-      Object.assign(e.style, s); if ('Text' in n) { if (tag === 'input') { if (document.activeElement !== e) e.value = n.Text; e.placeholder = n.PlaceholderText || ''; } else { let t = e.firstChild?.nodeName === 'SPAN' ? e.firstChild : null; if (!t) { t = el('span'); e.prepend(t); } const v = ent(String(n.Text)); if (t.textContent !== v) t.textContent = v; } }
+      Object.assign(e.style, s); if ('Text' in n) { if (tag === 'input') { if (document.activeElement !== e) e.value = n.Text; e.placeholder = n.PlaceholderText || ''; } else { let t = e.firstChild?.nodeName === 'SPAN' ? e.firstChild : null; if (!t) { t = el('span'); e.prepend(t); } const zg = n.MaxVisibleGraphemes >= 0 ? n.MaxVisibleGraphemes : Infinity; if (n.RichText) { const m = zg + n.Text; if (t._reich !== m) { t._reich = m; reich(t, String(n.Text)); if (zg < Infinity) kuerze(t, zg); } } else { const v = zg < Infinity ? [...String(n.Text)].slice(0, zg).join('') : String(n.Text); if (t._reich !== undefined || t.textContent !== v) { t._reich = undefined; t.textContent = v; } } } }
       const kids = n.lay && n.lay[4] !== 'LayoutOrder' ? [...n.c].sort((a, b) => a.n < b.n ? -1 : 1) : n.lay || n.grid ? [...n.c].sort((a, b) => (a.LayoutOrder || 0) - (b.LayoutOrder || 0)) : n.c; const off = 'Text' in n && tag !== 'input' ? 1 : 0; if (n.grid) for (const k of kids) k.s = n.grid[0]; if (tag !== 'input') kids.forEach((k, j) => eins(k, e, !!(n.lay || n.grid), j + off)); if (n.k === 'BillboardGui') { e._an = n.an; e._o = n.o; }
     };
     this.guiJson.forEach((n, i) => eins(n, this.gui, false, i)); for (const [id, e] of this.ui) if (!da.has(id)) { e.remove(); this.ui.delete(id); }

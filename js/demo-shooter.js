@@ -16,7 +16,7 @@ export function werkstatt(P) {
     /** Modell anlegen. koll: tri genau, huelle gewölbt, kasten einfach. halt: bleibt, auch wenn kein Teil es benutzt */
     modell(name, L, koll = 'tri', halt) { if (fertig[name]) return fertig[name]; const id = 'b' + nr, { M: F, g, c } = legeZusammen(L, name, id); P.formen.push(F); P.modelle.push({ nr, id: 'kn:' + id, n: name, g, c, koll, ...(halt ? { halt: 1 } : {}) }); nr++; return fertig[name] = { id: 'kn:' + id, g, c }; },
     /** ein Modell hinstellen */
-    setz(name, [x, y, z], r = 0, o = {}) { const m = fertig[name], w = Array.isArray(r) ? r : [0, r, 0], c = qdreh(quat(w), m.c), t = teil({ form: 'modell', modell: m.id, name, p: [x * M + c[0], y * M + c[1], z * M + c[2]], g: [...m.g], r: w, farbe: '#ffffff', mat: 'Plastic', gruppe: ordner, ...o }); P.teile.push(t); return t; },
+    setz(name, [x, y, z], r = 0, o = {}) { const m = fertig[name]; if (!m) throw new Error('Modell fehlt: ' + name); const w = Array.isArray(r) ? r : [0, r, 0], c = qdreh(quat(w), m.c), t = teil({ form: 'modell', modell: m.id, name, p: [x * M + c[0], y * M + c[1], z * M + c[2]], g: [...m.g], r: w, farbe: '#ffffff', mat: 'Plastic', gruppe: ordner, ...o }); P.teile.push(t); return t; },
     /** ein einfaches Teil, Maße in Metern */
     block(name, [x, y, z], [b, h, t], o = {}) { const q = teil({ name, p: [x * M, y * M, z * M], g: [b * M, h * M, t * M], gruppe: ordner, ...o }); P.teile.push(q); return q; },
     punkt(name, [x, y, z], r = 0, o = {}) { const q = teil({ form: 'punkt', name, p: [x * M, y * M, z * M], r: [0, r, 0], fest: false, durch: 1, gruppe: ordner, ...o }); P.teile.push(q); return q; },

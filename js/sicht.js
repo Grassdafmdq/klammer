@@ -38,6 +38,9 @@ export class Sicht {
   fliege(dt) {
     const s = this.tasten; if (!s.size) return; const k = c => (s.has(c) ? 1 : 0), x = k('d') - k('a'), z = k('s') - k('w'), y = k('e') - k('q'); if (!x && !y && !z) return; this.freiKam(1); this.eil = Math.min(4, (this.eil || 1) + dt * 1.2); this.lageKam(); this.pos.add(new T.Vector3(x, 0, z).applyQuaternion(this.kq).add(new T.Vector3(0, y, 0)).multiplyScalar((s.has('shift') ? .25 : 1) * 32 * (this.flug || 1) * this.eil * dt)); this.male();
   }
+  /** Ort, Richtung und Abstand der Editor-Kamera, damit das Studio beim nächsten Öffnen dort weitermacht */
+  blickwerte() { return [...this.pos.toArray(), this.gier, this.neig, this.weit].map(v => +v.toFixed(3)); }
+  blickauf(b) { this.pos.set(b[0], b[1], b[2]); this.gier = b[3]; this.neig = kl(b[4], -1.55, 1.55); this.weit = kl(b[5], 1.5, 900); this.male(4); }
   hin(L) { this.freiKam(1); L = L.filter(Boolean); if (!L.length) return; const [a, b] = kasten(L), m = a.map((v, i) => (v + b[i]) / 2), r = Math.max(2, Math.hypot(...a.map((v, i) => b[i] - v)) / 2); this.weit = Math.min(500, r * 2.1 + 4); this.pos.set(...m).addScaledVector(this.vorn(), -this.weit); this.male(); }
   richtung(n) { this.freiKam(1); const z = this.ziel(), [g, k] = { oben: [0, -1.5507], vorn: [Math.PI, 0], hinten: [0, 0], rechts: [Math.PI / 2, 0], links: [-Math.PI / 2, 0], schraeg: [.6, -.5] }[n]; this.gier = g; this.neig = k; this.pos.copy(z).addScaledVector(this.vorn(), -this.weit); this.male(); }
   // Eingaben ------------------------------------------------------------------------------------------------------------
@@ -87,7 +90,7 @@ export class Sicht {
     for (const d of D) { const a = this.fxs.get(d.id), j = a && !this.aus?.has(d.an) && fx(d, id => this.num(id), P); if (!j) continue; if (j.ids) j.ids = [...Array(this.hoch.get(d.an) || 1)].map((_, i) => this.num(d.an) + i); this.sz.fx(a.n, j); a.s = ''; } if (licht) { this.sz.lichtwerte(licht); this.lsig = ''; } this.male();
   }
   /** Modelle nachladen: [[nr, vorlage]] */
-  vorlagen(L) { for (const [n, v] of L) if (this.sz.vorl.get(n) !== v) this.sz.vorlage(n, v); if (this.P) this.zeig(this.P, this.selids || []); }
+  vorlagen(L) { let neu = false; for (const [n, v] of L) if (this.sz.vorl.get(n) !== v) { this.sz.vorlage(n, v); neu = true; } if (neu && this.P) this.zeig(this.P, this.selids || []); }
   wahlSetzen(ids) {
     this.selids = ids; const s = new Set(ids); this.sel = this.P.teile.filter(o => s.has(o.id)); this.griffe(); this.linien();
   }

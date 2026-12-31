@@ -30,7 +30,7 @@ export class Physik {
   constructor(o = {}) {
     this.g = o.g ?? 196.2; this.w = new R.World({ x: 0, y: -this.g, z: 0 }); this.w.lengthUnit = 3; this.w.timestep = 1 / 60; this.w.numSolverIterations = 6; this.w.integrationParameters.contact_natural_frequency = 70; this.q = new R.EventQueue(true);
     this.t = new Map(); this.koerper = new Set(); this.neu = new Set(); this.griff = new Map(); this.naht = new Map(); this.gelenke = new Map(); this.gneu = new Set(); this.kraefte = new Map(); this.figuren = new Map(); this.autos = new Map(); this.weich = new Map(); this.volumen = new Map();
-    this.modelle = o.modelle || {}; this.bewegt = new Set(); this.ereignisse = []; this.kontakt = new Map(); this.frisch = false; this.gruppen = [0xffff]; for (let i = 1; i < 16; i++) this.gruppen[i] = 0xffff; this.ohne = new Map(); this.zeit = 0; this.wasser = null; this.gel = new Map(); this.tiefe = o.tiefe ?? -500; this.gefallen = []; this.geo = []; this.freieNr = 5000000; this.weltnr = 0; this.wind = [0, 0, 0]; this.anhang = new Map();
+    this.modelle = o.modelle || {}; this.bewegt = new Set(); this.ereignisse = []; this.kontakt = new Map(); this.wechsel = new Map(); this.frisch = false; this.gruppen = [0xffff]; for (let i = 1; i < 16; i++) this.gruppen[i] = 0xffff; this.ohne = new Map(); this.zeit = 0; this.wasser = null; this.gel = new Map(); this.tiefe = o.tiefe ?? -500; this.gefallen = []; this.geo = []; this.freieNr = 5000000; this.weltnr = 0; this.wind = [0, 0, 0]; this.anhang = new Map();
     this.haken = { filterContactPair: (a, b) => { const x = this.griff.get(a), y = this.griff.get(b); return x && y && this.ohne.get(x.id)?.has(y.id) ? null : R.SolverFlags.COMPUTE_IMPULSE; }, filterIntersectionPair: () => true };
   }
   schwere(g) { this.g = g; this.w.gravity = { x: 0, y: -g, z: 0 }; for (const k of this.koerper) if (k.b.isDynamic()) k.b.wakeUp(); }
@@ -44,16 +44,16 @@ export class Physik {
   }
   /** nur Lage ändern */
   setze(id, p, q) {
-    const t = this.t.get(id); if (!t) return; q = q ? qnorm(q) : t.q; const alt = t.p; t.p = p; t.q = q; this.bewegt.add(id); const f = this.figuren.get(id); if (f) { const dreh = gl(p, alt, .003); if (!dreh) { f.b.setTranslation(V(p), true); if (!f.sprung0) f.b.setLinvel({ x: 0, y: 0, z: 0 }, true); } f.gier = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])); if (!dreh) f.boden = 0; return; }
+    const t = this.t.get(id); if (!t) return; q = q ? qnorm(q) : t.q; const alt = t.p; t.p = p; t.q = q; this.bewegt.add(id); const f = this.figuren.get(id); if (f) { const dreh = gl(p, alt, .003); if (!dreh) { f.b.setTranslation(V(p), true); this.frisch = true; if (!f.sprung0) f.b.setLinvel({ x: 0, y: 0, z: 0 }, true); } f.gier = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])); if (!dreh) f.boden = 0; return; }
     if (t.fl & F.KOLL) this.weltnr++; if (this.neu.has(id) || !t.k) return; const k = t.k; if (k.teile.length > 1) { (k.verschoben ||= new Set()).add(id); this.vers = true; return; }
-    const b = k.b, np = minus(p, qdreh(q, t.op)), nq = qmal(q, qinv(t.oq)); if (k.fest) { if (Math.hypot(p[0] - alt[0], p[1] - alt[1], p[2] - alt[2]) < 6 && this.zeit > 0) { if (!k.kin) { k.kin = true; b.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } b.setNextKinematicTranslation(V(np)); b.setNextKinematicRotation(Q(nq)); k.neulich = 2; this.kinetisch ??= new Set(); this.kinetisch.add(k); return; } }
+    const b = k.b, np = minus(p, qdreh(q, t.op)), nq = qmal(q, qinv(t.oq)); if (k.fest) { if (Math.hypot(p[0] - alt[0], p[1] - alt[1], p[2] - alt[2]) < 6 && this.zeit > 0) { if (!k.kin) { k.kin = true; b.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } k.ziel = [np, nq]; k.neulich = 2; (this.kinetisch ??= new Set()).add(k); if (t.c.length) this.klein = true; return; } k.ziel = k.vorher = null; }
     b.setTranslation(V(np), true); b.setRotation(Q(nq), true); this.frisch = true;
   }
   weg(id) {
     const t = this.t.get(id); if (!t) return; if (t.fl & F.KOLL) this.weltnr++; this.t.delete(id); this.neu.delete(id); this.bewegt.delete(id); this.kontaktWeg(id); this.figurWeg(id); const n = this.naht.get(id); if (n) { for (const [, a] of n) { this.naht.get(a)?.forEach((v, k) => v === id && this.naht.get(a).delete(k)); if (this.t.has(a)) this.neu.add(a); } this.naht.delete(id); }
     for (const [j, g] of this.gelenke) if (g.a === id || g.b === id) this.gelenkWeg(j); this.ohne.delete(id); if (t.k) { const k = t.k; k.teile = k.teile.filter(x => x !== t); if (!k.teile.length) this.koerperWeg(k); else { for (const c of t.c) { this.griff.delete(c.handle); this.w.removeCollider(c, true); } t.c = []; if (k.teile.length) for (const x of k.teile) this.neu.add(x.id); } }
   }
-  kontaktWeg(id) { for (const [k, v] of this.kontakt) if (v.a === id || v.b === id) { this.kontakt.delete(k); this.ereignisse.push([0, v.a, v.b, 0]); } }
+  kontaktWeg(id) { for (const [k, v] of this.kontakt) if (v.a === id || v.b === id) { const w = this.wechsel.get(k); this.kontakt.delete(k); this.wechsel.delete(k); if (!w || w.war) this.ereignisse.push([0, v.a, v.b, 0]); } }
   koerperWeg(k) { for (const t of k.teile) { for (const c of t.c) this.griff.delete(c.handle); t.c = []; t.k = null; } for (const [, g] of this.gelenke) if (g.j && (g.ka === k || g.kb === k)) { g.j = null; this.gneu.add(g); } this.autos.forEach((a, id) => { if (a.k === k) { this.w.removeVehicleController(a.c); a.c = null; a.neu = true; } }); this.koerper.delete(k); this.kinetisch?.delete(k); this.w.removeRigidBody(k.b); }
   form(t, umr = 0) {
     const [x, y, z] = t.s.map(v => Math.max(.02, Math.abs(v))), D = R.ColliderDesc; let d = null;
@@ -79,7 +79,7 @@ export class Physik {
   verbund(id) { const r = new Set([id]), s = [id]; while (s.length) for (const [, y] of this.naht.get(s.pop()) || []) if (!r.has(y) && this.t.has(y)) { r.add(y); s.push(y); } return r; }
   /** Körper für alle neuen oder geänderten Teile bauen */
   ordne() {
-    if (this.vers) { this.vers = false; for (const k of this.koerper) if (k.verschoben) { const t0 = k.teile[0]; if (k.verschoben.has(t0.id) || k.fest) { const bq = qmal(t0.q, qinv(t0.oq)), bp = minus(t0.p, qdreh(bq, t0.op)); if (k.teile.every(t => gl(t.p, plus(bp, qdreh(bq, t.op)), .002) && Math.abs(Math.abs(t.q[0] * qmal(bq, t.oq)[0] + t.q[1] * qmal(bq, t.oq)[1] + t.q[2] * qmal(bq, t.oq)[2] + t.q[3] * qmal(bq, t.oq)[3]) - 1) < 1e-4)) { if (k.fest && this.zeit > 0) { if (!k.kin) { k.kin = true; k.b.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } k.b.setNextKinematicTranslation(V(bp)); k.b.setNextKinematicRotation(Q(bq)); k.neulich = 2; (this.kinetisch ??= new Set()).add(k); } else { k.b.setTranslation(V(bp), true); k.b.setRotation(Q(bq), true); } k.verschoben = null; this.frisch = true; continue; } } for (const id of k.verschoben) this.neu.add(id); k.verschoben = null; } }
+    if (this.vers) { this.vers = false; for (const k of this.koerper) if (k.verschoben) { const t0 = k.teile[0]; if (k.verschoben.has(t0.id) || k.fest) { const bq = qmal(t0.q, qinv(t0.oq)), bp = minus(t0.p, qdreh(bq, t0.op)); if (k.teile.every(t => gl(t.p, plus(bp, qdreh(bq, t.op)), .002) && Math.abs(Math.abs(t.q[0] * qmal(bq, t.oq)[0] + t.q[1] * qmal(bq, t.oq)[1] + t.q[2] * qmal(bq, t.oq)[2] + t.q[3] * qmal(bq, t.oq)[3]) - 1) < 1e-4)) { if (k.fest && this.zeit > 0) { if (!k.kin) { k.kin = true; k.b.setBodyType(R.RigidBodyType.KinematicPositionBased, true); } k.ziel = [bp, bq]; k.neulich = 2; (this.kinetisch ??= new Set()).add(k); } else { k.b.setTranslation(V(bp), true); k.b.setRotation(Q(bq), true); } k.verschoben = null; this.frisch = true; continue; } } for (const id of k.verschoben) this.neu.add(id); k.verschoben = null; } }
     if (this.neu.size) {
       const fertig = new Set(), alt = new Map();
       for (const id of this.neu) { if (fertig.has(id) || this.figuren.has(id)) continue; const g = [...this.verbund(id)].filter(i => !this.figuren.has(i)); for (const i of g) fertig.add(i); const ts = g.map(i => this.t.get(i)); for (const t of ts) if (t.k) { const b = t.k.b; if (b.isDynamic()) { const v = b.velocityAtPoint(V(t.p)); alt.set(t.id, [A(v), A(b.angvel())]); } } for (const t of ts) if (t.k) { for (const x of t.k.teile) if (!fertig.has(x.id)) { this.neu.add(x.id); } this.koerperWeg(t.k); } this.baue(ts, alt); }
@@ -173,7 +173,24 @@ export class Physik {
     this.ordne(); if (druck > 0) for (const [id, l] of n) { const t = this.t.get(id), f = this.figuren.get(id), b = f?.b || t?.k?.b; if (!b?.isDynamic() || getan.has(b)) continue; getan.add(b); const m = b.mass(), k = 1 - l / (r * 1.6 + 1), d = eins(plus(minus(t.p, p), [0, r * .18, 0])), dv = Math.min(320, druck / 5e5 * 130 * k * Math.min(1.4, 6 / Math.sqrt(m + 4) + .35)); b.applyImpulse(V(mal(d, m * dv)), true); if (!f) b.applyTorqueImpulse(V(this.drehWirkung(b, mal(eins([d[2] + .3, .2, -d[0]]), dv * .12))), true); else f.luft = .3; } return n;
   }
   // Abfragen -------------------------------------------------------------------------------
-  aktuell() { this.ordne(); if (this.frisch) { this.frisch = false; this.w.propagateModifiedBodyPositionsToColliders(); this.w.timestep = 0; this.w.step(); this.w.timestep = 1 / 60; } }
+  /** Vor einer Abfrage müssen alle Teile dort sein, wo das Skript sie hingesetzt hat. Das macht ein Schritt ohne Zeit */
+  aktuell() {
+    // Kleine Bewegungen fester Teile rechnen wir nur einmal je Bild nach und nur, wenn es wenige sind. Sonst gilt für Strahlen ihr Ort aus dem letzten Bild
+    this.ordne(); const wenig = this.kinetisch?.size <= 40; if (!this.frisch && !(this.klein && wenig && !this.kleinda)) return; if (!this.frisch) this.kleinda = true; this.frisch = this.klein = false; const h = this.ohne.size ? this.haken : undefined;
+    // Versetzte feste Teile kommen erst im echten Schritt mit Schwung an. Für die Abfrage stehen sie schon dort, schritt() stellt sie kurz zurück
+    if (wenig) for (const k of this.kinetisch) if (k.ziel && k.dort !== k.ziel) { if (!k.band) k.vorher ??= [A(k.b.translation()), AQ(k.b.rotation())]; k.b.setTranslation(V(k.ziel[0]), false); k.b.setRotation(Q(k.ziel[1]), false); k.dort = k.ziel; }
+    this.w.propagateModifiedBodyPositionsToColliders(); this.w.timestep = 0; this.w.step(this.q, h); this.sammle();
+    // Rapier 0.36 gibt seinen Suchbaum manchmal zum Aufräumen weg und holt ihn erst im nächsten Schritt zurück. Bis dahin ginge jeder Strahl ins Leere
+    let da = false; this.w.collidersWithAabbIntersectingAabb({ x: 0, y: 0, z: 0 }, { x: 1e6, y: 1e6, z: 1e6 }, () => { da = true; return false; }); if (!da) { this.w.step(this.q, h); this.sammle(); } this.w.timestep = 1 / 60;
+  }
+  /** Berührungen von Rapier abholen. Gemeldet wird erst am Ende eines Schritts und nur, was sich seit dem letzten geändert hat */
+  sammle() {
+    this.q.drainCollisionEvents((x, y, an) => {
+      const a = this.griff.get(x), b = this.griff.get(y); if (!a || !b || a === b || (a.figur && b.figur && a.figur === b.figur)) return; if ((a.figur && this.anhang.has(b.id)) || (b.figur && this.anhang.has(a.id))) return; if (!(a.fl & F.TOUCH) || !(b.fl & F.TOUCH)) return;
+      const k = a.id < b.id ? a.id + ',' + b.id : b.id + ',' + a.id, v = this.kontakt.get(k); if (!an && !v) return; if (!this.wechsel.has(k)) this.wechsel.set(k, { k, a, b, war: !!v });
+      if (!an) { if (--v.n <= 0) this.kontakt.delete(k); } else if (v) v.n++; else this.kontakt.set(k, { a: a.id, b: b.id, n: 1 });
+    });
+  }
   /** filter(id) → bool. Gibt {id, p, n, d} oder null */
   /** Teile, in denen ein Punkt steckt. Roblox übersieht sie bei Strahlen, die darin starten */
   umhuellt(o) { this.aktuell(); const s = new Set(); this.w.intersectionsWithPoint(V(o), c => { const t = this.griff.get(c.handle); if (t && t.id) s.add(t.id); return true; }); return s; }
@@ -190,13 +207,15 @@ export class Physik {
   gelaende(nr, v, i, reib = .6) { const alt = this.gel.get(nr); if (alt) { this.griff.delete(alt.handle); this.w.removeCollider(alt, false); this.gel.delete(nr); } if (!i || !i.length) return; const t = this.boden0(); const c = this.w.createCollider(R.ColliderDesc.trimesh(v, i, R.TriMeshFlags.FIX_INTERNAL_EDGES).setFriction(reib).setRestitution(.1).setCollisionGroups(0xffffffff)); this.griff.set(c.handle, t); this.gel.set(nr, c); this.frisch = true; if (alt) for (const k of this.koerper) if (!k.fest && k.b.isSleeping()) k.b.wakeUp(); }
   // Schritt ----------------------------------------------------------------------------------------
   schritt(dt = 1 / 60) {
-    this.ordne(); this.w.timestep = dt; this.kraefteAn(dt); this.servos(); this.auftrieb(dt); for (const f of this.figuren.values()) this.figurSchritt(f, dt); for (const a of this.autos.values()) this.autoSchritt(a, dt);
+    this.ordne(); this.w.timestep = dt; this.klein = this.kleinda = false;
+    if (this.kinetisch) { let z = false; for (const k of this.kinetisch) { if (k.vorher) { k.b.setTranslation(V(k.vorher[0]), false); k.b.setRotation(Q(k.vorher[1]), false); k.vorher = null; z = true; } if (k.ziel) { k.b.setNextKinematicTranslation(V(k.ziel[0])); k.b.setNextKinematicRotation(Q(k.ziel[1])); k.ziel = k.dort = null; } } if (z) this.w.propagateModifiedBodyPositionsToColliders(); }
+    this.kraefteAn(dt); this.servos(); this.auftrieb(dt); for (const f of this.figuren.values()) this.figurSchritt(f, dt); for (const a of this.autos.values()) this.autoSchritt(a, dt);
     this.w.step(this.q, this.ohne.size ? this.haken : undefined); this.zeit += dt; this.frisch = false; this.w.propagateModifiedBodyPositionsToColliders();
     if (this.kinetisch) for (const k of this.kinetisch) { if (k.band) { k.b.setTranslation(V(k.teile[0].p), false); const t = k.teile.find(x => x.band); k.b.setLinvel(V(t?.band || k.band), true); continue; } if (--k.neulich < 0) { this.kinetisch.delete(k); k.kin = false; k.b.setBodyType(R.RigidBodyType.Fixed, false); } }
     for (const k of this.koerper) { if (k.fest || k.b.isSleeping()) { if (k.b.isSleeping() && !k.ruhe && !k.fest) { k.ruhe = true; this.lage(k); } continue; } k.ruhe = false; this.lage(k); }
     for (const f of this.figuren.values()) this.figurLage(f, dt); this.weichLage();
     for (const [id, a] of this.anhang) { const t = this.t.get(a.an); if (!t || !this.t.has(id)) { this.anhang.delete(id); continue; } this.setze(id, plus(t.p, qdreh(t.q, a.p)), qmal(t.q, a.q)); } if (this.anhang.size) this.handTreffer();
-    this.q.drainCollisionEvents((x, y, an) => { const a = this.griff.get(x), b = this.griff.get(y); if (!a || !b || a === b || (a.figur && b.figur && a.figur === b.figur)) return; if ((a.figur && this.anhang.has(b.id)) || (b.figur && this.anhang.has(a.id))) return; if (!(a.fl & F.TOUCH) || !(b.fl & F.TOUCH)) return; const k = a.id < b.id ? a.id + ',' + b.id : b.id + ',' + a.id; let v = this.kontakt.get(k); if (an) { if (v) v.n++; else { this.kontakt.set(k, { a: a.id, b: b.id, n: 1 }); this.ereignisse.push([1, a.id, b.id, this.wucht(a, b)]); } } else if (v && --v.n <= 0) { this.kontakt.delete(k); this.ereignisse.push([0, a.id, b.id, 0]); } });
+    this.sammle(); for (const v of this.wechsel.values()) { const da = this.kontakt.has(v.k); if (da !== v.war) this.ereignisse.push(da ? [1, v.a.id, v.b.id, this.wucht(v.a, v.b)] : [0, v.a.id, v.b.id, 0]); } this.wechsel.clear();
     for (const id of this.gefallen) this.ereignisse.push([2, id, 0, 0]); this.gefallen.length = 0;
   }
   /** ungefähre Stärke eines Aufpralls */

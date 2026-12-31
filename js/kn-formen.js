@@ -152,7 +152,7 @@ export function grobteile(L) {
 }
 /** ein Netz aus vielen Teilen: [{form, p, r, g, farbe, mat, x, fase}] */
 export function teilenetz(L, hoch) {
-  if (!L?.length) return null; const m = Z.verbinde(L.map(o => { const m = teilform(o, hoch), E = { s: o.mat || 'Plastic', c: farbe(String(o.farbe || '#a3a2a5')).map(x => Math.round(x * 1e4) / 1e4) }; if (o.x) E.x = o.x; m.ml = [E]; m.a = new Map(m.a); m.a.set('.mi', { t: 'i', d: 'f', w: new Float32Array(m.o.length - 1) }); return [m, Z.lage(o.p, dreh3(o.r || [0, 0, 0]), [1, 1, 1]), null]; }));
+  if (!L?.length) return null; const m = Z.verbinde(L.map(o => { const m = teilform(o, hoch), E = { s: o.mat || 'Plastic', c: farbe(String(o.farbe || '#a3a2a5')).map(x => Math.round(x * 1e4) / 1e4) }; if (o.x) E.x = o.x; if (/^Wood/.test(E.s) && o.x?.[5] === undefined) { const [x, , , y, , , z] = dreh3(o.r || [0, 0, 0]).map(Math.abs), i = y > x && y > z ? 1 : z > x ? 2 : 0; if (i) { E.x = [null, null, 0, 0, null, i].map((q, j) => o.x?.[j] ?? q); } } m.ml = [E]; m.a = new Map(m.a); m.a.set('.mi', { t: 'i', d: 'f', w: new Float32Array(m.o.length - 1) }); return [m, Z.lage(o.p, dreh3(o.r || [0, 0, 0]), [1, 1, 1]), null]; }));
   const p = new Float32Array(m.p.length), z = hoch === 'z'; for (let i = 0; i < p.length; i += 3) { const x = m.p[i] / 4, y = m.p[i + 1] / 4, w = m.p[i + 2] / 4; if (z) { p[i] = -w; p[i + 1] = x; p[i + 2] = y; } else { p[i] = x; p[i + 1] = y; p[i + 2] = w; } } const q = neup(m, p); return z ? Z.drehum(q) : q;
 }
 

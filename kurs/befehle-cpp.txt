@@ -624,6 +624,14 @@ public:
 };
 ## UGameplayStatics::PlaySoundAtLocation(Welt, Ton, Ort) | Spielt einen Ton an einer Stelle
 UGameplayStatics::PlaySoundAtLocation(GetWorld(), LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Coin")), GetActorLocation());
+## Ton->FadeIn(Sekunden, Lautstärke) und FadeOut | Blendet einen Ton weich ein und wieder aus
+UAudioComponent* Wind = UGameplayStatics::SpawnSound2D(this, LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Wind")));
+Wind->FadeIn(2.f, 0.8f);
+FTimerHandle Uhr;
+GetWorldTimerManager().SetTimer(Uhr, [Wind] { Wind->FadeOut(3.f, 0.f); }, 5.f, false);
+## Ton->AdjustVolume(Sekunden, Lautstärke) | Macht einen laufenden Ton nach und nach leiser oder lauter
+UAudioComponent* Musik = UGameplayStatics::SpawnSound2D(this, LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Wind")));
+Musik->AdjustVolume(1.5f, 0.2f);
 ## UNiagaraFunctionLibrary::SpawnSystemAtLocation(...) | Effekt an einer Stelle. Vor dem Namen steht NS_, auch bei deinen eigenen
 UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/FX/NS_Explosion")), GetActorLocation());
 ## UNiagaraFunctionLibrary::SpawnSystemAttached(...) | Effekt, der an einem Bauteil hängt und mitfliegt
@@ -696,6 +704,12 @@ AWeather::Get(this)->Strike(20000.f);
 AWeather* Wetter = AWeather::Get(this);
 Wetter->SetSnow(0.7f);
 Wetter->SetSnowCover(1.f);
+## Landschaft->GetHeightAtLocation(Ort) | Wie hoch ist der Boden an dieser Stelle? Neben dem Gelände gibt es keinen Wert
+for (TActorIterator<ALandscape> It(GetWorld()); It; ++It)
+{
+    const TOptional<float> Hoehe = It->GetHeightAtLocation(GetActorLocation());
+    if (Hoehe.IsSet()) UE_LOG(LogTemp, Display, TEXT("Boden bei %.0f"), Hoehe.GetValue());
+}
 # Filme aus dem Sequencer
 ## LoadObject<ULevelSequence>(nullptr, Pfad) | Holt einen Film. Der Pfad ist /Game/Cinematics/LS_ und der Name
 ULevelSequence* Film = LoadObject<ULevelSequence>(nullptr, TEXT("/Game/Cinematics/LS_Film"));
@@ -816,6 +830,8 @@ public:
         Arm->bUsePawnControlRotation = true;
         Kamera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera"));
         Kamera->SetupAttachment(Arm);
+        bUseControllerRotationYaw = false; // die Figur schaut dorthin, wohin sie läuft, nicht dorthin, wohin du siehst
+        GetCharacterMovement()->bOrientRotationToMovement = true;
     }
 
     UPROPERTY(VisibleAnywhere) USpringArmComponent* Arm;
@@ -941,6 +957,23 @@ public:
         Super::DrawHUD();
         DrawText(TEXT("Leben"), FLinearColor::White, 40.f, 40.f, nullptr, 1.5f);
         DrawRect(FLinearColor::Red, 40.f, 80.f, 200.f, 20.f);
+    }
+};
+##K LoadObject<UFont>(nullptr, Pfad) | Andere Schrift, zum Beispiel SpecialElite, Creepster, Kalam oder Arcade
+UCLASS()
+class ATitelbild : public AHUD
+{
+    GENERATED_BODY()
+
+public:
+    virtual void DrawHUD() override
+    {
+        Super::DrawHUD();
+        UFont* Schrift = LoadObject<UFont>(nullptr, TEXT("/Game/Fonts/SpecialElite"));
+        const FString Titel = TEXT("Haus im Nebel");
+        float Breite = 0.f, Hoehe = 0.f;
+        GetTextSize(Titel, Breite, Hoehe, Schrift, 3.f);
+        DrawText(Titel, FLinearColor::White, (Canvas->SizeX - Breite) / 2.f, Canvas->SizeY * 0.4f, Schrift, 3.f);
     }
 };
 ##K ApplyPointDamage und IsOfType | Schaden an einer genauen Stelle, zum Beispiel für Kopftreffer

@@ -61,7 +61,7 @@ export class Bruecke {
     const r = []; while (this.i[S.EVR] !== this.i[S.EVW]) { const k = S.EV + (this.i[S.EVR] % S.EVN) * 3; const kind = this.i[k], id = this.i[k + 1], len = this.i[k + 2]; r.push([kind, id, len > 0 ? dec.decode(this.b.slice(S.TEXTS, S.TEXTS + len)) : '']); this.i[S.EVR]++; } return r;
   }
 }
-let cv; export function breite(text, size, font = 'sans-serif', bold = false) { try { cv ??= new OffscreenCanvas(8, 8).getContext('2d'); cv.font = `${bold ? 'bold ' : ''}${size}px ${font}`; return cv.measureText(text).width; } catch { return text.length * size * 0.52; } }
+let cv; export function breite(text, size, font = 'sans-serif', bold = false) { try { cv ??= new OffscreenCanvas(8, 8).getContext('2d'); cv.font = `${bold === true ? 'bold' : bold || 400} ${size}px ${font}`; return cv.measureText(text).width; } catch { return text.length * size * 0.52; } }
 export async function laden(url, was, zip) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${was}: ${r.status}`); const total = +r.headers.get('content-length') || 0; let n = 0, t = 0;
   const p = new TransformStream({ transform(c, k) { n += c.length; const now = performance.now(); if (now - t > 80) { t = now; postMessage({ t: 'lade', was, n, total }); } k.enqueue(c); } });

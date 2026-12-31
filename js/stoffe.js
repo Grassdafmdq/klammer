@@ -57,7 +57,9 @@ export function texturen(r, groesse = 512) {
   for (const [rt, z] of [[A, 0], [B, 1]]) for (let i = 0; i < LAGEN; i++) { m.uniforms.lage.value = i; m.uniforms.ziel.value = z; rt.texture.generateMipmaps = i === LAGEN - 1; r.setRenderTarget(rt, i); q.render(r); }
   r.setRenderTarget(alt); q.dispose(); m.dispose(); e?.A.dispose(); e?.B.dispose(); e = { A, B, g: groesse }; TEXT.set(r, e); return e;
 }
-export const ALLG = { zeit: { value: 0 }, kA: { value: null }, kB: { value: null }, hell: { value: 1 }, neon: { value: 1.6 }, ansicht: { value: 0 } };
+/** Trockene Pflanzen: das Grün wird zu Stroh. m sagt, wie stark */
+export const DUERR = (f, m = '1.') => `if(duerre>0.)${f}=mix(${f},dot(${f},vec3(.35,.55,.1))*vec3(1.55,1.24,.8),duerre*${m});`;
+export const ALLG = { zeit: { value: 0 }, kA: { value: null }, kB: { value: null }, hell: { value: 1 }, neon: { value: 1.6 }, ansicht: { value: 0 }, duerre: { value: 0 } };
 /** Material für alle einfachen Teile. art: '' fest, 'd' durchsichtig, 'f' Kraftfeld */
 export function teilmaterial(art = '', fein = true, ssr = 0) {
   const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 1, transparent: art !== '', depthWrite: art === '', side: art === 'f' ? T.DoubleSide : T.FrontSide, shadowSide: T.FrontSide }); m.customProgramCacheKey = () => 'teil' + art + fein + ssr; if (art === 'f') m.blending = T.AdditiveBlending;
@@ -70,10 +72,11 @@ mat3 k0=mat3(modelMatrix);
 #endif
 vec3 kS=vec3(length(k0[0]),length(k0[1]),length(k0[2]));vP0=position*kS;vN0=normal/max(kS,vec3(1e-4));vN0=normalize(vN0);mat3 kR=mat3(k0[0]/max(kS.x,1e-6),k0[1]/max(kS.y,1e-6),k0[2]/max(kS.z,1e-6));vR0=mat3(viewMatrix)*kR;vA=iA;vB=iB;${fein ? 'vKS=kS;' : ''}`);
     const kopf = `#include <common>\nuniform highp sampler2DArray kA;uniform highp sampler2DArray kB;uniform float zeit,neon;uniform int ansicht;flat varying vec4 vA;flat varying vec4 vB;varying vec3 vP0;varying vec3 vN0;flat varying mat3 vR0;vec4 kT=vec4(.667,.667,.667,.5);vec3 kG=vec3(0.);float kAO=1.,kHo=.5;${fein ? 'uniform vec2 kante;flat varying vec3 vKS;' : ''}${bausteine(fein, ssr)}`;
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', `{vec3 w=abs(vN0);w=pow(w,vec3(${fein ? '7.' : '20.'}));w/=w.x+w.y+w.z;vec3 q=vP0/vA.y;vec3 dx=dFdx(q),dy=dFdy(q);float L=vA.x;if(L!=1.){vec4 a=vec4(0.),b=vec4(0.),t;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', kopf).replace('#include <map_fragment>', `{vec3 w=abs(vN0);w=pow(w,vec3(${fein ? '7.' : '20.'}));w/=w.x+w.y+w.z;vec3 q=vP0/vA.y;float kri=-vB.w;if(kri>.5){if(kri<1.5){w=w.yxz;q=vec3(q.y,-q.x,q.z);}else{w=w.zyx;q=vec3(q.z,q.y,-q.x);}}vec3 dx=dFdx(q),dy=dFdy(q);float L=vA.x;if(L!=1.){vec4 a=vec4(0.),b=vec4(0.),t;
 if(w.y>.03){a+=w.y*textureGrad(kA,vec3(q.xz,L),dx.xz,dy.xz);t=textureGrad(kB,vec3(q.xz,L),dx.xz,dy.xz);b+=w.y*t;kG+=w.y*vec3(t.x-.5,0.,t.y-.5);}
 if(w.x>.03){a+=w.x*textureGrad(kA,vec3(q.zy,L),dx.zy,dy.zy);t=textureGrad(kB,vec3(q.zy,L),dx.zy,dy.zy);b+=w.x*t;kG+=w.x*vec3(0.,t.y-.5,t.x-.5);}
 if(w.z>.03){a+=w.z*textureGrad(kA,vec3(q.xy,L),dx.xy,dy.xy);t=textureGrad(kB,vec3(q.xy,L),dx.xy,dy.xy);b+=w.z*t;kG+=w.z*vec3(t.x-.5,t.y-.5,0.);}
+if(kri>.5)kG=kri<1.5?vec3(-kG.y,kG.x,kG.z):vec3(-kG.z,kG.y,kG.x);
 kT=a/max(w.x*step(.03,w.x)+w.y*step(.03,w.y)+w.z*step(.03,w.z),.01);kAO=b.a/max(.01,1.)+.0;kHo=b.b;${fein ? 'float mv=textureLod(kB,vec3((q.xz+q.yy*.7)*.13,11.),3.).b;kT.rgb*=mix(1.,.8+.42*mv,step(.3,vB.x));' : ''}}
 diffuseColor.rgb*=kT.rgb*1.5;}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vA.z*kT.a*2.,.03,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vA.w;')
       .replace('#include <normal_fragment_maps>', `${fein ? FASE + 'if(kante.y>0.&&kKa>0.&&vA.x!=1.){float k=smoothstep(.3,1.,kKa)*smoothstep(.4,.75,kHo*.5+spN(vP0.xz*2.7+vP0.y*2.1)*.75)*kante.y;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.45+.035,k);roughnessFactor*=1.-.25*k;}' : ''}vec3 kNg=normal;normal=normalize(normal-vR0*kG*vB.x*2.2*faceDirection);${art === 'f' ? '' : 'spNaesse(diffuseColor.rgb,roughnessFactor,normal,kNg,-vViewPosition,kHo,metalnessFactor);'}`).replace('#include <emissivemap_fragment>', `if(vB.y>0.)totalEmissiveRadiance+=diffuseColor.rgb*vB.y*neon;if(vA.x==14.){float g=1.-smoothstep(.02,.34,kHo);totalEmissiveRadiance+=mix(vec3(1.,.12,.01),vec3(1.,.62,.16),g)*g*g*3.4*(.85+.15*sin(zeit*1.3+vP0.x*.4+vP0.z*.3));}`)
@@ -82,6 +85,6 @@ diffuseColor.rgb*=kT.rgb*1.5;}`).replace('#include <roughnessmap_fragment>', 'fl
   };
   return m;
 }
-/** Werte fürs Teil: Schicht, Kachel, Rauheit, Metall | Relief, Leuchten, Deckkraft */
-export function werte(name, glanz = 0, deck = 1, x = null) { const s = STOFF[name] || STOFF.Plastic, a = [s[0], s[1], s[2], s[3], s[4], name === 'Neon' ? 1 : 0, deck, 0]; if (glanz > 0) { a[3] = Math.max(a[3], glanz * .95); a[2] *= 1 - glanz * .92; } if (name === 'Glass') a[6] = Math.min(deck, .34 + .3 * deck * deck * .4); if (name === 'ForceField') a[6] = deck; if (x) { if (x[0] != null) a[3] = x[0]; if (x[1] != null) a[2] = x[1]; if (x[2]) a[5] = x[2]; if (x[3]) a[1] = x[3]; if (x[4] != null) a[4] = x[4]; } return a; }
+/** Werte fürs Teil: Schicht, Kachel, Rauheit, Metall | Relief, Leuchten, Deckkraft. x[5] legt in zusammengelegten Teilen fest, wohin die Maserung läuft: 1 nach oben, 2 nach vorn */
+export function werte(name, glanz = 0, deck = 1, x = null) { const s = STOFF[name] || STOFF.Plastic, a = [s[0], s[1], s[2], s[3], s[4], name === 'Neon' ? 1 : 0, deck, 0]; if (glanz > 0) { a[3] = Math.max(a[3], glanz * .95); a[2] *= 1 - glanz * .92; } if (name === 'Glass') a[6] = Math.min(deck, .34 + .3 * deck * deck * .4); if (name === 'ForceField') a[6] = deck; if (x) { if (x[0] != null) a[3] = x[0]; if (x[1] != null) a[2] = x[1]; if (x[2]) a[5] = x[2]; if (x[3]) a[1] = x[3]; if (x[4] != null) a[4] = x[4]; if (x[5]) a[7] = -x[5]; } return a; }
 const W = new T.Color('#ffffff'); export function farbe(name, hex, ziel) { ziel.set(hex); const s = STOFF[name]; if (s?.[5] && ziel.equals(W)) ziel.set(s[5]); return ziel; }

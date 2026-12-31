@@ -585,6 +585,18 @@ local ContextActionService = game:GetService("ContextActionService")
 ContextActionService:BindAction("Rennen", function(_, zustand)
 	humanoid.WalkSpeed = zustand == Enum.UserInputState.Begin and 32 or 16
 end, true, Enum.KeyCode.LeftShift)
+##L ContextActionService:SetTitle(name, text) | Beschriftet den Handy-Knopf einer Aktion
+local ContextActionService = game:GetService("ContextActionService")
+ContextActionService:BindAction("Licht", function(_, zustand)
+	if zustand == Enum.UserInputState.Begin then
+		print("Licht umgeschaltet")
+	end
+end, true, Enum.KeyCode.F)
+ContextActionService:SetTitle("Licht", "Lampe")
+##L ContextActionService:UnbindAction(name) | Löst eine Aktion von ihren Tasten. Der Handy-Knopf verschwindet auch
+local ContextActionService = game:GetService("ContextActionService")
+ContextActionService:BindAction("Springen", function() print("Hopp") end, true, Enum.KeyCode.Q)
+ContextActionService:UnbindAction("Springen")
 ##L spieler:GetMouse() | Maus mit Hit und Target
 local maus = game:GetService("Players").LocalPlayer:GetMouse()
 maus.Button1Down:Connect(function()
@@ -608,6 +620,27 @@ text.Position = UDim2.fromScale(0.35, 0.05)
 text.Text = "Los geht’s"
 text.TextScaled = true
 text.Parent = gui
+##L TextLabel.FontFace | Andere Schrift, zum Beispiel SpecialElite, Creepster, Kalam oder Arcade
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local titel = Instance.new("TextLabel", gui)
+titel.Size, titel.Position = UDim2.fromScale(0.6, 0.2), UDim2.fromScale(0.2, 0.3)
+titel.Text, titel.TextScaled = "Haus im Nebel", true
+titel.FontFace = Font.fromEnum(Enum.Font.SpecialElite)
+##L TextLabel.RichText | Einzelne Wörter fett, schräg oder farbig
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local text = Instance.new("TextLabel", gui)
+text.Size, text.TextSize = UDim2.fromOffset(420, 60), 24
+text.RichText = true
+text.Text = 'Das ist <b>wichtig</b> und <font color="#ff3030">rot</font>'
+##L TextLabel.MaxVisibleGraphemes | Schreibt einen Text Buchstabe für Buchstabe, wie im Rollenspiel
+local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
+local text = Instance.new("TextLabel", gui)
+text.Size, text.TextSize = UDim2.fromOffset(420, 60), 24
+text.Text = "Wer ist da?"
+for i = 1, utf8.len(text.Text) do
+	text.MaxVisibleGraphemes = i
+	task.wait(0.05)
+end
 ##L TextButton.Activated | Läuft bei Klick oder Antippen
 local gui = Instance.new("ScreenGui", game:GetService("Players").LocalPlayer.PlayerGui)
 local knopf = Instance.new("TextButton")
@@ -738,6 +771,16 @@ ton.SoundId = "klang://muenze"
 ton.Volume = 0.8
 ton.Parent = teil
 ton:Play()
+## Ton weich ausblenden | Ein Tween kann auch die Lautstärke ändern
+local TweenService = game:GetService("TweenService")
+local wind = Instance.new("Sound")
+wind.SoundId = "klang://wind"
+wind.Looped = true
+wind.Parent = workspace
+wind:Play()
+local leiser = TweenService:Create(wind, TweenInfo.new(3), { Volume = 0 })
+leiser:Play()
+leiser.Completed:Connect(function() wind:Stop() end)
 ## BlurEffect | Bild unscharf, zum Beispiel im Menü
 local unscharf = Instance.new("BlurEffect")
 unscharf.Size = 12
@@ -897,6 +940,8 @@ workspace.Terrain:FillBall(Vector3.new(30, 0, 0), 12, Enum.Material.Grass)
 workspace.Terrain:FillBlock(CFrame.new(0, -4, 40), Vector3.new(40, 8, 40), Enum.Material.Water)
 ## workspace.Terrain:Clear() | Entfernt das ganze Gelände
 workspace.Terrain:Clear()
+## workspace.Terrain.PlantDryness | Wie vertrocknet Gras und Blätter aussehen, 0 bis 1. Extra von Klammer
+workspace.Terrain.PlantDryness = 0.8
 # Fehler und eigene Klassen
 ## pcall(funktion) | Versucht etwas. Bei einem Fehler läuft das Skript weiter
 local ok, fehler = pcall(function()
