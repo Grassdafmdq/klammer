@@ -1,5 +1,5 @@
 // Verbindung zwischen Lernprogramm (Worker) und Oberfläche. Live läuft sie über gemeinsamen Speicher, im Test simuliert.
-export const S = { FRAME: 0, IN: 1, INLEN: 2, MX: 3, MY: 4, MB: 5, WHEEL: 6, LX: 7, LY: 8, CL: 9, CR: 10, W: 11, H: 12, HOVER: 13, EVW: 14, EVR: 15, TXT: 16, BILD: 18, KEY: 20, PRESS: 520, EV: 1100, EVN: 128, BYTES: 8192, TEXTS: 40000, SIZE: 65536 };
+export const S = { FRAME: 0, IN: 1, INLEN: 2, MX: 3, MY: 4, MB: 5, WHEEL: 6, LX: 7, LY: 8, CL: 9, CR: 10, W: 11, H: 12, HOVER: 13, EVW: 14, EVR: 15, TXT: 16, BILD: 18, PAUSE: 19, KEY: 20, PRESS: 520, EV: 1100, EVN: 128, BYTES: 8192, TEXTS: 40000, SIZE: 65536 };
 export class Halt extends Error { constructor() { super('halt'); this.name = 'Halt'; } }
 const dec = new TextDecoder(), enc = new TextEncoder();
 export class Bruecke {
@@ -37,7 +37,9 @@ export class Bruecke {
     // Die ersten zwei Bilder dauern (Laden, Shader). Die Uhr läuft erst, wenn man sie wirklich sieht. BILD: 0 niemand meldet, 1 noch keins, 2 eins ...
     if (this.n < 3) { const a = performance.now(); while (this.i[S.BILD] > 0 && Atomics.load(this.i, S.BILD) <= this.n && performance.now() - a < 9000) Atomics.wait(this.i, S.BILD, this.n, 200); const w = performance.now() - a; this.t0 += w; this.last = Math.min(performance.now(), this.last + w); }
     const gap = 1000 / this.fps - 4; let t;
-    do { const c = Atomics.load(this.i, S.FRAME); Atomics.wait(this.i, S.FRAME, c, 250); t = performance.now(); } while (t - this.last < gap);
+    // PAUSE: 0 läuft, 1 angehalten (jeder Schubs ist genau ein Bild), 2 läuft gleich wieder. Die Uhr steht so lange.
+    let p; for (;;) { const c = Atomics.load(this.i, S.FRAME), w = Atomics.wait(this.i, S.FRAME, c, 250); t = performance.now(); p = Atomics.load(this.i, S.PAUSE); if (p === 1 && w === 'timed-out') continue; if (p || t - this.last >= gap) break; }
+    if (p) { this.t0 += t - this.last - 1000 / 60; this.last = t; Atomics.compareExchange(this.i, S.PAUSE, 2, 0); this.poll(); return 1 / 60; }
     const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t; this.poll(); return Math.max(dt, 0.001);
   }
   held(code) { if (this.test) return (this.scen.keys || []).some(([k, a, b]) => k === code && this.n >= a && this.n < b); return this.i ? this.i[S.KEY + code] > 0 : false; }

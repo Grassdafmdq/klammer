@@ -76,7 +76,7 @@ export class Buehne {
       case 'p': { this.hud.querySelector('.taste')?.remove(); if (a[1]) { const t = el('button', 'taste', this.hud); el('kbd', '', t).textContent = a[1]; el('span', '', t).textContent = [a[3], a[2]].filter(Boolean).join(': '); const c = TASTEN['Key' + a[1]] || 69; t.onpointerdown = e => { e.preventDefault(); this.taste(c, true); }; t.onpointerup = () => this.taste(c, false); } break; }
     }
   }
-  ereignis(art, id, text = '') { if (!this.i) return; const b = new TextEncoder().encode(text).slice(0, 2000); if (b.length) new Uint8Array(this.sab).set(b, S.TEXTS); const k = S.EV + (this.i[S.EVW] % S.EVN) * 3; this.i[k] = art; this.i[k + 1] = id; this.i[k + 2] = b.length; Atomics.add(this.i, S.EVW, 1); }
+  ereignis(art, id, text = '') { if (!this.i) return; const b = new TextEncoder().encode(text).slice(0, art === 9 ? 24000 : 2000); if (b.length) new Uint8Array(this.sab).set(b, S.TEXTS); const k = S.EV + (this.i[S.EVW] % S.EVN) * 3; this.i[k] = art; this.i[k + 1] = id; this.i[k + 2] = b.length; Atomics.add(this.i, S.EVW, 1); }
   baue() {
     const da = new Set(), px = (s, o) => `calc(${(s * 100).toFixed(3)}% + ${o}px)`, ent = s => s.replace(/<[^>]*>/g, '');
     const F = { GothamBold: '700', GothamBlack: '900', GothamMedium: '600', SourceSansBold: '700', FredokaOne: '700', LuckiestGuy: '900', Bangers: '900', ArialBold: '700', BuilderSansBold: '700', Cartoon: '700' };
@@ -99,8 +99,8 @@ export class Buehne {
     this.guiJson.forEach((n, i) => eins(n, this.gui, false, i)); for (const [id, e] of this.ui) if (!da.has(id)) { e.remove(); this.ui.delete(id); }
   }
   schilder() { for (const e of this.ui.values()) if (e._an !== undefined) { const p = this.d3.punkt(e._an, e._o); if (!p) { e.style.visibility = 'hidden'; continue; } e.style.visibility = ''; e.style.left = p[0] * this.W + 'px'; e.style.top = p[1] * this.H + 'px'; e.style.transform = `translate(-50%,-50%) scale(${p[2]})`; } }
-  taste(code, an) { if (!this.i || !code) return; if (an) { if (!this.i[S.KEY + code]) this.i[S.PRESS + code]++; this.i[S.KEY + code] = 1; } else this.i[S.KEY + code] = 0; }
-  sperre(an) { if (an === this.lock) return; this.lock = an; if (!an && document.pointerLockElement === this.root) document.exitPointerLock(); }
+  taste(code, an) { if (this.fk) return this.fk.taste(code, an); if (!this.i || !code) return; if (an) { if (!this.i[S.KEY + code]) this.i[S.PRESS + code]++; this.i[S.KEY + code] = 1; } else this.i[S.KEY + code] = 0; }
+  sperre(an) { if (this.fk) { this.fk.sperre = an; return; } if (an === this.lock) return; this.lock = an; if (!an && document.pointerLockElement === this.root) document.exitPointerLock(); }
   eingabe() {
     const r = this.root, pos = e => { const b = r.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * this.W, (e.clientY - b.top) / b.height * this.H]; }; let last = null, start = null;
     r.addEventListener('keydown', e => { if (e.target !== r) return; const c = TASTEN[e.code]; if (c && !e.metaKey) { if (e.code === 'Tab') return; e.preventDefault(); if (!e.repeat) this.taste(c, true); } }); r.addEventListener('keyup', e => { const c = TASTEN[e.code]; if (c) this.taste(c, false); }); r.addEventListener('blur', () => { if (this.i) for (let k = 0; k < 400; k++) this.i[S.KEY + k] = 0; });

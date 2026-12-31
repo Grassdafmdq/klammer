@@ -1,14 +1,21 @@
 // Studio: Startseite mit Spielen, Vorlagen und Übungen. Die beiden Editoren werden erst beim Öffnen geladen.
-import { store, Z } from './speicher.js';
+import { store, Z, sichere } from './speicher.js';
 import { esc } from './md.js';
 import { VORLAGEN } from './vorlagen2.js';
 import { MISSIONEN, STUFEN } from './missionen.js';
 import { umstellen } from './welt2.js';
 import { ic } from './zeichen.js';
+import * as Stand from './studio-staende.js';
 const lade = () => store.get('studio') || [];
 export async function studio(ctx, pid) {
   const L = lade(), P = L.find(p => p.id === pid), hier = location.hash; if (pid && !P) { location.hash = '#/studio'; return; } if (!P) return start(ctx, L); if (P.v !== 2) { const m = await import('./studio1.js'); if (location.hash === hier) m.projekt(ctx, P, L); return; }
   ctx.main.innerHTML = '<p class="start">Studio wird geladen …</p>'; const m = await import('./studio2.js'); if (location.hash === hier) await m.studio2(ctx, P, L);
+}
+/** Jemand hat ein Spiel als Link geschickt */
+export async function geschenk({ main, raum, zeigNav, toast }, text) {
+  raum(); zeigNav('studio'); let P; try { P = await Stand.ausLink(text); } catch { main.innerHTML = '<div class="innen"><h1 class="seitenkopf">Der Link ist kaputt</h1><p>Vielleicht wurde er beim Verschicken abgeschnitten. Lass dir das Spiel noch einmal schicken, am besten als Datei.</p><div class="reihe"><a class="knopf feld" href="#/studio">Zum Studio</a></div></div>'; return; }
+  const n = P.lang === 'cpp' ? P.cpp?.length : P.lua?.length; main.innerHTML = `<div class="innen"><h1 class="seitenkopf">Ein Spiel für dich</h1><p style="font-size:22px;font-weight:700;margin:6px 0 2px">${esc(P.name)}</p><p style="color:var(--leise)">${P.teile.length} ${P.teile.length === 1 ? 'Teil' : 'Teile'}, ${n || 0} ${P.lang === 'cpp' ? n === 1 ? 'Klasse' : 'Klassen in C++' : n === 1 ? 'Skript in Luau' : 'Skripte in Luau'}</p><p style="max-width:60ch">Du bekommst eine eigene Kopie im Studio. Du kannst sie spielen, den Code lesen und alles umbauen. Das Spiel der anderen Person ändert sich dadurch nicht.</p><div class="reihe" style="margin-top:20px"><button class="knopf feld" data-ja>Im Studio öffnen</button><a class="knopf leer" href="#/studio">Lieber nicht</a></div></div>`;
+  main.querySelector('[data-ja]').onclick = () => { const L = lade(); L.unshift(P); if (!store.set('studio', L)) return toast('Der Speicher ist voll. Lösche ein altes Spiel oder sichere es als Datei.'); if (!Z.sprache) { Z.sprache = P.lang; sichere(); } location.replace('#/studio/' + P.id); };
 }
 /** Kopie eines alten Spiels für das neue Studio */
 export function umziehen(A, L = lade()) { const N = umstellen(structuredClone(A)); N.name = A.name + ' (neu)'; L.unshift(N); store.set('studio', L); location.hash = '#/studio/' + N.id; return N; }
@@ -26,8 +33,8 @@ function start({ main, raum, zeigNav, I, auf, frag, toast }, L) {
   <p style="color:var(--leise);font-size:15px;margin-top:36px;max-width:66ch">Das Studio ist ein eigener Nachbau zum Lernen. Es gehört nicht zu Roblox oder Epic Games. Die Befehle heißen wie im Original und tun dasselbe, aber nicht alle sind dabei.</p></div>`;
   main.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.v) { const P = VORLAGEN[d.v].bau(), n = L.filter(p => p.name.startsWith(P.name)).length; if (n) P.name += ' ' + (n + 1); if (l === 'cpp') P.lang = 'cpp'; if (VORLAGEN[d.v].schwer && matchMedia('(pointer:coarse)').matches) return frag('Das ist eine Welt für starke PCs', 'Am Handy zeigt sie einfachere Modelle und kann trotzdem ruckeln.', 'Trotzdem öffnen', () => oeffne(P)); oeffne(P); }
-    else if (d.weg) { const p = L.find(q => q.id === d.weg); frag(`„${p.name}“ löschen?`, 'Welt und Skripte sind danach weg.', 'Löschen', () => { L.splice(L.indexOf(p), 1); store.set('studio', L); neu(); }); } else if (d.um) umziehen(L.find(q => q.id === d.um), L); else if (d.ul) { store.set('studiosprache', d.ul); const y = scrollY; neu(); scrollTo(0, y); }
+    else if (d.weg) { const p = L.find(q => q.id === d.weg); frag(`„${p.name}“ löschen?`, 'Welt und Skripte sind danach weg.', 'Löschen', () => { L.splice(L.indexOf(p), 1); store.set('studio', L); Stand.wirfAlle(p.id).catch(() => { }); neu(); }); } else if (d.um) umziehen(L.find(q => q.id === d.um), L); else if (d.ul) { store.set('studiosprache', d.ul); const y = scrollY; neu(); scrollTo(0, y); }
     else if (d.m) { const m = MISSIONEN.find(q => q.id === d.m), A = U.find(p => p.uebung === m.id && p.lang === l); if (A) { location.hash = '#/studio/' + A.id; return; } const P = m.bau(l); P.uebung = m.id; P.name = 'Übung: ' + m.t; P.lang = l; for (let i = L.length - 1, n = 0; i >= 0; i--) if (L[i].uebung && U.length - n > 8) { L.splice(i, 1); n++; } oeffne(P); }
-    else if ('datei' in d) { const i = document.createElement('input'); i.type = 'file'; if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) i.accept = '.klammer,.json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (!o.klammer || !Array.isArray(o.spiel?.teile)) throw 0; if (o.lager) await (await import('./lager.js')).entpacke(o.lager); const P = { ...o.spiel, id: 'p' + Date.now().toString(36), t: Date.now() }; oeffne(P); } catch { toast('Das ist keine Spieldatei aus dem Studio.'); } }; i.click(); }
+    else if ('datei' in d) { const i = document.createElement('input'); i.type = 'file'; if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) i.accept = '.klammer,.json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (!o.klammer || !Array.isArray(o.spiel?.teile)) throw 0; const P = Stand.pruefeSpiel(o.spiel); if (o.lager) await (await import('./lager.js')).entpacke(Stand.saubereDateien(o.lager)); oeffne(P); } catch { toast('Das ist keine Spieldatei aus dem Studio.'); } }; i.click(); }
   }; auf.push(() => { main.onclick = null; });
 }
