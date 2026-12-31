@@ -886,6 +886,45 @@ local TeleportService = game:GetService("TeleportService")
 local optionen = Instance.new("TeleportOptions")
 optionen:SetTeleportData({ leben = 3 })
 TeleportService:TeleportAsync(2, { spieler }, optionen)
+# Datentabellen
+## require(ReplicatedStorage.Waffen) | Jede Datentabelle steckt in einem Modul, das so heißt wie sie. Die Beispiele hier nehmen die Vorlage „Waffen“
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+print(Waffen.Pistole.Schaden)
+## tabelle[name] | Holt eine Zeile, deren Name in einer Variable steht. Gibt es sie nicht, bekommst du nil
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+local gewaehlt = "Laser"
+local zeile = Waffen[gewaehlt]
+if zeile then
+	print(gewaehlt, zeile.Schaden)
+else
+	warn("Diese Waffe gibt es nicht")
+end
+## for name, zeile in tabelle | Geht alle Zeilen durch. Welche zuerst kommt, steht nicht fest
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+for name, zeile in Waffen do
+	print(name, zeile.Magazin)
+end
+## zeile.Nr | Die wievielte Zeile es ist. Damit gehst du sie der Reihe nach durch
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+local namen = {}
+for name in Waffen do
+	table.insert(namen, name)
+end
+table.sort(namen, function(a, b)
+	return Waffen[a].Nr < Waffen[b].Nr
+end)
+print(table.concat(namen, ", "))
+## teil:SetAttribute("Waffe", name) | So merkt sich ein Teil, welche Zeile zu ihm gehört
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+teil:SetAttribute("Waffe", "Gewehr")
+local zeile = Waffen[teil:GetAttribute("Waffe")]
+teil.Color = zeile.Farbe
+print("Hier liegt ein Gewehr mit " .. zeile.Schaden .. " Schaden")
+## table.clone(zeile) | Eine Kopie, die du ändern darfst. Die Werte aus der Tabelle bleiben dabei, wie sie sind
+local Waffen = require(game:GetService("ReplicatedStorage"):WaitForChild("Waffen"))
+local meine = table.clone(Waffen.Pistole)
+meine.Schaden += 10
+print("Verbessert:", meine.Schaden, "Original:", Waffen.Pistole.Schaden)
 # Ordnen und Merken
 ## ding:SetAttribute(name, wert) | Hängt einen eigenen Wert an ein Ding
 teil:SetAttribute("Preis", 50)

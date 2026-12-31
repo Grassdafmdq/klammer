@@ -1,6 +1,6 @@
 // Versionsverlauf und Teilen: frühere Stände eines Spiels auf diesem Gerät, und ganze Spiele als Link.
 import { esc } from './md.js';
-import { ic } from './zeichen.js';
+import { ic } from './zeichen.js'; import { pruefe as pruefeTabellen } from './tabellen.js';
 const MAXAUTO = 25, MAXLINK = 60000, MAXROH = 12e6;
 let db; const offen = () => db ??= new Promise((j, n) => { const r = indexedDB.open('klammer-staende', 1); r.onupgradeneeded = () => { r.result.createObjectStore('kopf', { keyPath: 'id' }).createIndex('spiel', 'spiel'); r.result.createObjectStore('daten'); }; r.onsuccess = () => j(r.result); r.onerror = () => { db = null; n(new Error('Der Speicher für Versionen lässt sich nicht öffnen. Im privaten Modus geht das oft nicht.')); }; });
 const tu = async (art, f) => { const d = await offen(); return new Promise((j, n) => { const t = d.transaction(['kopf', 'daten'], art), r = f(t.objectStore('kopf'), t.objectStore('daten')); t.oncomplete = () => j(r?.result); t.onerror = t.onabort = () => n(t.error || new Error('Speichern ging nicht')); }); };
@@ -64,7 +64,7 @@ function pruefeWelt(P, K) {
 export function pruefeSpiel(roh) {
   if (!roh || typeof roh !== 'object' || !Array.isArray(roh.teile) || roh.teile.length > 20000) throw new Error('Das ist kein Spiel aus dem Studio.'); const P = saeubere(roh);
   if (P.v === 2) {
-    pruefeWelt(P, LISTEN); const L = Array.isArray(P.level) ? P.level.filter(l => objekt(l) && typeof l.id === 'string' && kennung.test(l.id) && (l.w === null || l.id === P.jetzt || objekt(l.w))).slice(0, 60) : [];
+    pruefeWelt(P, LISTEN); P.tabellen = pruefeTabellen(roh.tabellen); const L = Array.isArray(P.level) ? P.level.filter(l => objekt(l) && typeof l.id === 'string' && kennung.test(l.id) && (l.w === null || l.id === P.jetzt || objekt(l.w))).slice(0, 60) : [];
     if (L.length && L.some(l => l.id === P.jetzt)) P.level = L.map(l => { if (l.id === P.jetzt) return { id: l.id, name: String(l.name || 'Level').slice(0, 40), w: null }; if (!objekt(l.w)) return null; pruefeWelt(l.w, JELEVEL); return { id: l.id, name: String(l.name || 'Level').slice(0, 40), w: l.w }; }).filter(Boolean); else { delete P.level; delete P.jetzt; }
   }
   P.lang = P.lang === 'cpp' ? 'cpp' : 'lua'; P.name = String(P.name || 'Spiel').slice(0, 80); delete P.uebung; return { ...P, id: 'p' + Date.now().toString(36), t: Date.now() };

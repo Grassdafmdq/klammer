@@ -560,6 +560,11 @@ public:
 
     UPROPERTY(VisibleAnywhere) UInstancedStaticMeshComponent* Baeume;
 };
+## Material->GetVectorParameterValue(Name, Farbe) | Liest eine Farbe aus einem eigenen Material. Für Zahlen gibt es GetScalarParameterValue
+UMaterialInstanceDynamic* Material = GetStaticMeshComponent()->CreateAndSetMaterialInstanceDynamic(0);
+FLinearColor Farbe;
+Material->GetVectorParameterValue(TEXT("Color"), Farbe);
+UE_LOG(LogTemp, Display, TEXT("%s"), *Farbe.ToString());
 # Licht, Effekte, Ton
 ##K UPointLightComponent | Licht als Bauteil. Es gibt auch USpotLightComponent und URectLightComponent
 UCLASS()
@@ -1000,6 +1005,100 @@ public:
 };
 ## UGameplayStatics::PlayWorldCameraShake(...) | Die Kamera wackelt. Je näher am Ort, desto stärker
 UGameplayStatics::PlayWorldCameraShake(this, UCameraShakeBase::StaticClass(), GetActorLocation(), 500.f, 2500.f);
+# Datentabellen
+##K USTRUCT mit FTableRowBase | So sieht eine Zeile aus. Legst du oben unter Data Tables eine Tabelle an, schreibt das Studio diesen Struct für dich
+#include "Engine/DataTable.h"
+
+USTRUCT(BlueprintType)
+struct FTierZeile : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere)
+    int32 Leben = 10;
+
+    UPROPERTY(EditAnywhere)
+    FString Satz;
+};
+## LoadObject<UDataTable>(nullptr, Pfad) | Holt eine Tabelle. Der Pfad ist /Game/Data/DT_ und der Name. Die Beispiele hier nehmen die Vorlage „Waffen“
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+UE_LOG(LogTemp, Display, TEXT("%d Zeilen"), Tabelle->GetRowNames().Num());
+## Tabelle->FindRow<Struct>(Zeile, Kontext) | Holt eine Zeile. Gibt es sie nicht, bekommst du nullptr. Der Kontext steht dann in der Warnung
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+if (const FWaffenZeile* Zeile = Tabelle->FindRow<FWaffenZeile>(TEXT("Pistole"), TEXT("Test")))
+{
+    UE_LOG(LogTemp, Display, TEXT("Schaden: %.0f"), Zeile->Schaden);
+}
+## Tabelle->FindRow<Struct>(Zeile, Kontext, false) | Ohne Warnung, falls es die Zeile vielleicht nicht gibt
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+const FWaffenZeile* Zeile = Tabelle->FindRow<FWaffenZeile>(TEXT("Bogen"), TEXT("Test"), false);
+UE_LOG(LogTemp, Display, TEXT("%s"), Zeile ? TEXT("Bogen gefunden") : TEXT("Kein Bogen"));
+## Tabelle->GetAllRows<Struct>(Kontext, Liste) | Holt alle Zeilen in ein Array
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+TArray<FWaffenZeile*> Alle;
+Tabelle->GetAllRows<FWaffenZeile>(TEXT("Test"), Alle);
+for (const FWaffenZeile* Zeile : Alle)
+{
+    UE_LOG(LogTemp, Display, TEXT("Magazin: %d"), Zeile->Magazin);
+}
+## Tabelle->ForeachRow<Struct>(Kontext, Funktion) | Geht alle Zeilen durch und kennt dabei ihren Namen
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+Tabelle->ForeachRow<FWaffenZeile>(TEXT("Test"), [](const FName& Name, const FWaffenZeile& Zeile)
+{
+    UE_LOG(LogTemp, Display, TEXT("%s macht %.0f Schaden"), *Name.ToString(), Zeile.Schaden);
+});
+## Tabelle->GetRowNames() | Die Namen aller Zeilen, zum Beispiel für einen Zufallsfund
+UDataTable* Tabelle = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Waffen"));
+const TArray<FName> Namen = Tabelle->GetRowNames();
+const FName Fund = Namen[FMath::RandRange(0, Namen.Num() - 1)];
+UE_LOG(LogTemp, Display, TEXT("Du findest: %s"), *Fund.ToString());
+##K FDataTableRowHandle | Eine Zeile, die du im Details-Fenster auswählst. So bekommt jede Kiste einen anderen Inhalt
+#include "Engine/DataTable.h"
+
+UCLASS()
+class AWaffenkiste : public AStaticMeshActor
+{
+    GENERATED_BODY()
+
+public:
+    UPROPERTY(EditAnywhere, Category = "Kiste")
+    FDataTableRowHandle Inhalt;
+
+    virtual void BeginPlay() override
+    {
+        Super::BeginPlay();
+        if (Inhalt.IsNull())
+        {
+            return;     // im Details-Fenster ist noch nichts ausgewählt
+        }
+        if (const FWaffenZeile* Zeile = Inhalt.GetRow<FWaffenZeile>(TEXT("Kiste")))
+        {
+            UE_LOG(LogTemp, Display, TEXT("%s: %.0f Schaden"), *Inhalt.RowName.ToString(), Zeile->Schaden);
+        }
+    }
+};
+##K UENUM als Spalte | Eine feste Auswahl. In der Tabelle wird daraus eine Liste zum Anklicken
+#include "Engine/DataTable.h"
+
+UENUM(BlueprintType)
+enum class ESeltenheit : uint8
+{
+    Normal,
+    Selten,
+    Legendaer UMETA(DisplayName = "Legendär")
+};
+
+USTRUCT(BlueprintType)
+struct FSchatzZeile : public FTableRowBase
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere)
+    ESeltenheit Art = ESeltenheit::Normal;
+
+    UPROPERTY(EditAnywhere)
+    int32 Wert = 10;
+};
 # Level und Menüs
 ## UGameplayStatics::OpenLevel(Welt, Name) | Öffnet ein anderes Level deines Spiels
 // Der Name muss so heißen wie oben links in der Welt-Ansicht
