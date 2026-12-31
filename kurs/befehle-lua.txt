@@ -794,6 +794,27 @@ if modul then
 	local Werte = require(modul)
 	print(Werte)
 end
+# Mehrere Level
+## game.PlaceId | Nummer des Levels, das gerade läuft. Das erste hat die 1
+if game.PlaceId == 1 then
+	print("Du bist im ersten Level")
+end
+## TeleportService:Teleport(nummer, spieler, daten) | Bringt den Spieler in ein anderes Level
+local TeleportService = game:GetService("TeleportService")
+-- Die Tabelle am Ende reist mit. Du kannst sie auch weglassen
+TeleportService:Teleport(2, spieler, { muenzen = 12 })
+## spieler:GetJoinData().TeleportData | Was beim Wechsel mitgekommen ist
+local daten = spieler:GetJoinData().TeleportData
+if daten then
+	print("Münzen:", daten.muenzen)
+else
+	print("Das Spiel fängt hier an")
+end
+## TeleportOptions | Daten für TeleportAsync
+local TeleportService = game:GetService("TeleportService")
+local optionen = Instance.new("TeleportOptions")
+optionen:SetTeleportData({ leben = 3 })
+TeleportService:TeleportAsync(2, { spieler }, optionen)
 # Ordnen und Merken
 ## ding:SetAttribute(name, wert) | Hängt einen eigenen Wert an ein Ding
 teil:SetAttribute("Preis", 50)

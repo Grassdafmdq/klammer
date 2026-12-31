@@ -294,6 +294,28 @@ end)`, cpp: k => akteur(k, '    bool bFertig = false;\n', `
             UGameplayStatics::PlaySound2D(this, LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Win")));
         }
     }`, 'AActor', '#include "Kismet/GameplayStatics.h"\n') },
+  { n: 'Tor zum nächsten Level', s: 'Wer hindurchgeht, landet im nächsten Level deines Spiels.', k: 'LevelTor', gr: 'Spielregeln', teil: { fest: false, anker: true, farbe: '#8b5cf6', mat: 'Neon', durch: .35 }, lua: `local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local teil = script.Parent
+
+-- Jedes Level hat eine Nummer, die PlaceId. Das erste hat die 1.
+local ZIEL = game.PlaceId + 1
+
+teil.Touched:Connect(function(anderes)
+	local spieler = Players:GetPlayerFromCharacter(anderes.Parent)
+	if spieler then
+		-- Die Tabelle am Ende kommt im neuen Level an: spieler:GetJoinData().TeleportData
+		TeleportService:Teleport(ZIEL, spieler, { von = game.PlaceId })
+	end
+end)`, cpp: k => akteur(k, `    // So heißt das Level oben in der Welt-Ansicht\n${UP('FName', 'Ziel', 'TEXT("Level 2")')}`, `
+    virtual void NotifyActorBeginOverlap(AActor* Anderer) override
+    {
+        Super::NotifyActorBeginOverlap(Anderer);
+        if (Anderer == UGameplayStatics::GetPlayerPawn(this, 0))
+        {
+            UGameplayStatics::OpenLevel(this, Ziel);
+        }
+    }`, 'AActor', '#include "Kismet/GameplayStatics.h"\n') },
   { n: 'Gegner, der dich jagt', s: 'Für Figuren: läuft dir nach und greift an.', k: 'Jaeger', gr: 'Figuren', nur: 'figur', lua: `local Players = game:GetService("Players")
 local PathfindingService = game:GetService("PathfindingService")
 local figur = script.Parent

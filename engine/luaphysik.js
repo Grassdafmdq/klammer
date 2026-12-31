@@ -10,7 +10,7 @@ const n4 = v => +v.toFixed(4), f3 = v => v.map(n4).join(' ');
 const ZST = { boden: 1, luft: 2, klettert: 3, schwimmt: 4, sitzt: 5, fliegt: 6 };
 export class LuaPhysik {
   constructor(welt) {
-    this.w = welt.w || 960; this.h = welt.h || 540; this.sim = welt.sim ? 1 : 0; this.p = new Physik({ g: welt.schwere, modelle: welt.modelle }); this.g = welt.gelaende ? Gelaende.lies(welt.gelaende) : null; this.bild = new Set(); this.ops = []; this.zst = new Map(); if (this.g) this.gelaende(); if (welt.pflanzen?.length) { this.mitpfl = true; this.p.pflanzen(welt.pflanzen); }
+    this.w = welt.w || 960; this.h = welt.h || 540; this.sim = welt.sim ? 1 : 0; this.mitgabe = welt.mitgabe || ''; this.p = new Physik({ g: welt.schwere, modelle: welt.modelle }); this.g = welt.gelaende ? Gelaende.lies(welt.gelaende) : null; this.bild = new Set(); this.ops = []; this.zst = new Map(); if (this.g) this.gelaende(); if (welt.pflanzen?.length) { this.mitpfl = true; this.p.pflanzen(welt.pflanzen); }
     this.csg = new Map((welt.csg || []).map(([n, a]) => [n, a])); this.csgnr = 600000; const g = this; this.p.wasser = (x, y, z) => g.g ? g.g.tiefe(x, y, z) : 0;
   }
   gel() { return this.g ||= new Gelaende(); }
@@ -46,7 +46,7 @@ export class LuaPhysik {
         case '?e': aus = p.explosion(v(1), n(4), n(5), n(6)).map(e => e[0] + ' ' + n4(e[1])).join('\n'); break; case '?z': { const s = p.zerbrich(n(1), n(2), a[3].split(',').map(Number), a[4] !== '' ? v(4) : null, n(7)); aus = s.map(x => [x.id, x.form, f3(x.p), f3(x.q), f3(x.s)].join(' ')).join('\n'); break; }
         case '?w': { const r = wegsuche(p, v(1), v(4), { r: n(7) || 1, h: n(8) || 5, sprung: a[9] !== '0', ohne: new Set((a[10] || '').split(',').map(Number)) }); aus = (r.ok ? '1' : '0') + '\n' + r.punkte.map(x => x.map(n4).join(' ')).join('\n'); break; }
         case '?u': { const o = JSON.parse(a.slice(1).join('\t')), r = SB?.baue(o.L, o.art, this.csg); if (!r) { aus = ''; break; } if (r.leer) { aus = 'leer'; break; } const nr = ++this.csgnr; this.csg.set(nr, r.alt); p.modelle[nr] = r.kol; this.ops.push(['kform', nr, r.r]); aus = [nr, f3(r.c), f3(r.g), r.n].join(' '); break; }
-        case 'fenster': aus = `${this.w} ${this.h} ${this.sim}`; break;
+        case 'fenster': aus = `${this.w} ${this.h} ${this.sim}`; break; case 'mitgabe': aus = this.mitgabe; break;
         case '?h': { const g = this.g; aus = g ? String(g.hoehe(n(1), n(3)) ?? '') + ' ' + g.stoff(n(1), n(2), n(3)) : ' Air'; break; }
       }
     } return aus;

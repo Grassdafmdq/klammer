@@ -51,10 +51,22 @@ export function saeubere(w, k = '', tief = 0) {
   if (Array.isArray(w)) return w.slice(0, 50000).map(x => saeubere(x, k, tief + 1)); const r = {}; for (const [a, b] of Object.entries(w)) { if (BOESE.has(a)) continue; r[a.replace(/[<>"]/g, '').slice(0, 120)] = saeubere(b, a, tief + 1); } return r;
 }
 const kennung = /^[\w@:./?=&,;%+~ äöüÄÖÜß-]{1,400}$/;
+const LISTEN = ['teile', 'gruppen', 'dinge', 'modelle', 'gui', 'eingabe', 'lua', 'cpp', 'mats', 'formen', 'bilder', 'filme', 'effekte'], JELEVEL = new Set(['teile', 'gruppen', 'dinge', 'gui', 'lua', 'bilder', 'filme']);
+const zahl3 = (a, s) => (Array.isArray(a) && a.length === 3 ? a.map((v, i) => (Number.isFinite(+v) ? +v : s[i])) : [...s]), objekt = o => !!o && typeof o === 'object' && !Array.isArray(o);
+/** Listen, Farben und Zahlen einer Welt. K: welche Listen dazugehören */
+function pruefeWelt(P, K) {
+  for (const k of K) P[k] = Array.isArray(P[k]) ? P[k].filter(o => o && typeof o === 'object' && (o.id === undefined || typeof o.id === 'string' && kennung.test(o.id))) : []; if (P.teile.length > 20000) throw new Error('Das ist kein Spiel aus dem Studio.');
+  for (const o of P.teile) { o.p = zahl3(o.p, [0, 5, 0]); o.r = zahl3(o.r, [0, 0, 0]); o.g = zahl3(o.g, [4, 4, 4]).map(v => Math.max(.01, Math.min(1e4, Math.abs(v)))); o.name = String(o.name ?? 'Part').slice(0, 100); if (!/^#[\da-f]{6}$/i.test(o.farbe)) o.farbe = '#a3a2a5'; for (const k of ['farbe2', 'haut']) if (k in o && !/^#[\da-f]{6}$/i.test(o[k])) delete o[k]; }
+  for (const s of [...P.lua, ...(P.cpp || [])]) { s.code = String(s.code ?? ''); s.name = String(s.name ?? 'Script').slice(0, 100); } for (const e of P.gui) for (const k of ['farbe', 'tfarbe']) if (!/^#[\da-f]{6}$/i.test(e[k])) e[k] = '#ffffff';
+  P.licht = objekt(P.licht) ? P.licht : {}; P.licht.fx = objekt(P.licht.fx) ? P.licht.fx : {}; if (P.umg !== undefined) { if (objekt(P.umg)) P.umg = { start: !!P.umg.start, eltern: /^\w{0,80}$/.test(P.umg.eltern || '') ? P.umg.eltern || '' : '' }; else delete P.umg; } if (P.gelaende !== undefined && typeof P.gelaende !== 'string') P.gelaende = '';
+}
 /** prüft den Aufbau und gibt ein sauberes Spiel mit neuer Nummer zurück */
 export function pruefeSpiel(roh) {
-  if (!roh || typeof roh !== 'object' || !Array.isArray(roh.teile) || roh.teile.length > 20000) throw new Error('Das ist kein Spiel aus dem Studio.'); const P = saeubere(roh), zahl3 = (a, s) => (Array.isArray(a) && a.length === 3 ? a.map((v, i) => (Number.isFinite(+v) ? +v : s[i])) : [...s]), liste = k => { P[k] = Array.isArray(P[k]) ? P[k].filter(o => o && typeof o === 'object' && (o.id === undefined || typeof o.id === 'string' && kennung.test(o.id))) : []; };
-  if (P.v === 2) { for (const k of ['teile', 'gruppen', 'dinge', 'modelle', 'gui', 'eingabe', 'lua', 'cpp', 'mats', 'formen', 'bilder', 'filme', 'effekte']) liste(k); for (const o of P.teile) { o.p = zahl3(o.p, [0, 5, 0]); o.r = zahl3(o.r, [0, 0, 0]); o.g = zahl3(o.g, [4, 4, 4]).map(v => Math.max(.01, Math.min(1e4, Math.abs(v)))); o.name = String(o.name ?? 'Part').slice(0, 100); if (!/^#[\da-f]{6}$/i.test(o.farbe)) o.farbe = '#a3a2a5'; for (const k of ['farbe2', 'haut']) if (k in o && !/^#[\da-f]{6}$/i.test(o[k])) delete o[k]; } for (const s of [...P.lua, ...P.cpp]) { s.code = String(s.code ?? ''); s.name = String(s.name ?? 'Script').slice(0, 100); } for (const e of P.gui) for (const k of ['farbe', 'tfarbe']) if (!/^#[\da-f]{6}$/i.test(e[k])) e[k] = '#ffffff'; P.licht = P.licht && typeof P.licht === 'object' && !Array.isArray(P.licht) ? P.licht : {}; P.licht.fx = P.licht.fx && typeof P.licht.fx === 'object' ? P.licht.fx : {}; }
+  if (!roh || typeof roh !== 'object' || !Array.isArray(roh.teile) || roh.teile.length > 20000) throw new Error('Das ist kein Spiel aus dem Studio.'); const P = saeubere(roh);
+  if (P.v === 2) {
+    pruefeWelt(P, LISTEN); const L = Array.isArray(P.level) ? P.level.filter(l => objekt(l) && typeof l.id === 'string' && kennung.test(l.id) && (l.w === null || l.id === P.jetzt || objekt(l.w))).slice(0, 60) : [];
+    if (L.length && L.some(l => l.id === P.jetzt)) P.level = L.map(l => { if (l.id === P.jetzt) return { id: l.id, name: String(l.name || 'Level').slice(0, 40), w: null }; if (!objekt(l.w)) return null; pruefeWelt(l.w, JELEVEL); return { id: l.id, name: String(l.name || 'Level').slice(0, 40), w: l.w }; }).filter(Boolean); else { delete P.level; delete P.jetzt; }
+  }
   P.lang = P.lang === 'cpp' ? 'cpp' : 'lua'; P.name = String(P.name || 'Spiel').slice(0, 80); delete P.uebung; return { ...P, id: 'p' + Date.now().toString(36), t: Date.now() };
 }
 export const ausLink = async s => pruefeSpiel(JSON.parse(await entpresse(von64(s))));

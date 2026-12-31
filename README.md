@@ -17,6 +17,8 @@ Die App: **https://grassdafmdq.github.io/klammer/** (auf dem Handy „Zum Home-B
   - Spielleiste `js/studio-spiel.js`: ab hier spielen, Simulieren, Pause, Einzelbild, freie Kamera und Vorschau auf neun Geräten. Pause läuft über den Platz `PAUSE` in `engine/bruecke.js`, das Fenstermaß kennt das Spiel als `ViewportSize`.
   - Kleine Werkzeuge `js/studio-werk.js`: Tags, eigene Werte (Attributes) und die Befehlsleiste. Ein Befehl läuft in einer stillen Kopie der Welt (`js/befehlszeile.js`, `engine/befehl.luau`), übernommen wird nur, was sich geändert hat. Im laufenden Spiel geht er direkt an das Spiel.
   - Versionen und Teilen `js/studio-staende.js`: frühere Stände in IndexedDB (`klammer-staende`), ganze Spiele als Link (`#/spiel/…`, gepackt). Alles Fremde geht vorher durch `pruefeSpiel`.
+  - Mehrere Level (Places, Levels) `js/level.js`: Das offene Level liegt oben im Projekt, die anderen verpackt in `P.level`. Im Spiel wechseln `TeleportService:Teleport` und `UGameplayStatics::OpenLevel` das Level, Daten reisen über `TeleportData` oder die `UGameInstance` mit.
+  - Bildschirm in C++ `js/widget.js`: Aus den Elementen des Designers wird das Widget Blueprint `/Game/UI/WBP_HUD`, eigene Klassen verbinden sich über `BindWidget`.
   - Übungen `js/uebungen-*.js` · Befehlsliste `kurs/befehle-*.txt` · Vorschaubilder: `node tools/studio-bilder.mjs`
   - Spiele aus der ersten Fassung laufen weiter mit `js/studio1.js`, `js/welt.js` und `engine/unreal.h`
 - `engine/` lässt die Programme laufen: `py.js`, `cpp.js` und `cpprun.js`, `lua.js`, dazu eigene Nachbauten von pygame, turtle, ursina (`engine/py/`), raylib (`raylib.h`) und der Roblox-Welt (`roblox.luau`)

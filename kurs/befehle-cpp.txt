@@ -842,8 +842,69 @@ public:
         DrawRect(FLinearColor::Red, 40.f, 80.f, 200.f, 20.f);
     }
 };
-## UGameplayStatics::OpenLevel(Welt, Name) | Startet das Level neu
+# Level und Menüs
+## UGameplayStatics::OpenLevel(Welt, Name) | Öffnet ein anderes Level deines Spiels
+// Der Name muss so heißen wie oben links in der Welt-Ansicht
+UGameplayStatics::OpenLevel(this, TEXT("Level 2"));
+## Level neu starten | OpenLevel mit dem eigenen Namen
 UGameplayStatics::OpenLevel(GetWorld(), FName(*UGameplayStatics::GetCurrentLevelName(GetWorld())));
+## UGameplayStatics::GetCurrentLevelName(Welt) | Name des offenen Levels
+const FString Level = UGameplayStatics::GetCurrentLevelName(this);
+UE_LOG(LogTemp, Display, TEXT("Du bist in %s"), *Level);
+##K UGameInstance | Bleibt beim Levelwechsel erhalten, zum Beispiel für Münzen
+#include "Engine/GameInstance.h"
+
+UCLASS()
+class USpielstand : public UGameInstance
+{
+    GENERATED_BODY()
+
+public:
+    // Nur Werte mit UPROPERTY reisen ins nächste Level mit
+    UPROPERTY()
+    int32 Muenzen = 0;
+};
+## GetGameInstance<Klasse>() | Holt den Spielstand, der Level überlebt
+if (UGameInstance* Stand = GetGameInstance<UGameInstance>())
+{
+    UE_LOG(LogTemp, Display, TEXT("%s"), *Stand->GetName());
+}
+##K UUserWidget und BindWidget | Klasse zum Bildschirm aus dem Designer
+#include "Blueprint/UserWidget.h"
+#include "Components/TextBlock.h"
+
+UCLASS()
+class UHudWidget : public UUserWidget
+{
+    GENERATED_BODY()
+
+public:
+    // Im Designer (WBP_HUD) heißt der Text genauso
+    UPROPERTY(meta = (BindWidgetOptional))
+    UTextBlock* Punkte;
+
+    void Zeige(int32 Zahl)
+    {
+        if (Punkte)
+        {
+            Punkte->SetText(FText::AsNumber(Zahl));
+        }
+    }
+};
+## CreateWidget und AddToViewport | Zeigt den Bildschirm aus dem Designer
+UClass* Klasse = LoadClass<UUserWidget>(nullptr, TEXT("/Game/UI/WBP_HUD.WBP_HUD_C"));
+if (Klasse)
+{
+    UUserWidget* Hud = CreateWidget<UUserWidget>(GetWorld(), Klasse);
+    Hud->AddToViewport();
+}
+## RemoveFromParent | Nimmt einen Bildschirm wieder weg
+TArray<UUserWidget*> Alle;
+UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this, Alle, UUserWidget::StaticClass(), true);
+for (UUserWidget* Eins : Alle)
+{
+    Eins->RemoveFromParent();
+}
 # Gegner
 ##K UPawnSensing oder Abstand | Einfacher Gegner, der dich verfolgt
 UCLASS()

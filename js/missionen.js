@@ -8,7 +8,8 @@ import { FORMEN } from './uebungen-formen.js';
 import { BILDUE } from './uebungen-bild.js';
 import { FILM } from './uebungen-film.js';
 import { EFFEKT } from './uebungen-effekt.js';
-export const STUFEN = ['Bauen', 'Erste Schritte mit Code', 'Spielregeln', 'Bewegung und Physik', 'Anzeigen und Daten', 'Für Profis', 'Material-Knoten', 'Formen-Knoten', 'Bild-Knoten', 'Zeitleiste', 'Effekte'];
+import { LEVELUE } from './uebungen-level.js';
+export const STUFEN = ['Bauen', 'Erste Schritte mit Code', 'Spielregeln', 'Bewegung und Physik', 'Anzeigen und Daten', 'Für Profis', 'Material-Knoten', 'Formen-Knoten', 'Bild-Knoten', 'Zeitleiste', 'Effekte', 'Level und Menüs'];
 /** Zeilen mit + gehören zur Lösung, mit - zum Start, alle anderen zu beidem */
 const art = z => (z.startsWith('--') || z.startsWith('++') ? '' : z[0]), mix = c => { const Z = c.split('\n'), f = (weg, da) => Z.filter(z => art(z) !== weg).map(z => (art(z) === da ? z.slice(1) : z)).join('\n').trim() + '\n'; return [f('+', '-'), f('-', '+')]; };
 function mach(m, l) {
@@ -26,4 +27,4 @@ function mach(m, l) {
     loese(P) { if (m.mach) { m.mach(P); return; } const L = P.lang === 'cpp' ? P.cpp : P.lua, setz = (n, c) => { const s = L.find(x => x.name === n); if (s) s.code = c.trim() + '\n'; }; setz(m.name, loes); for (const [n, c] of Object.entries(m.loesmehr || {})) setz(n, c); m.fertig?.(P); },
   };
 }
-export const MISSIONEN = [...BAU.map(m => mach(m)), ...LUA.map(m => mach(m, 'lua')), ...CPP.map(m => mach(m, 'cpp')), ...KNOTEN.map(m => mach(m, m.l)), ...FORMEN.map(m => mach(m)), ...BILDUE.map(m => mach(m, m.l)), ...FILM.map(m => mach({ st: 9, ...m }, m.l)), ...EFFEKT.map(m => mach({ st: 10, ...m }, m.l))];
+export const MISSIONEN = [...BAU.map(m => mach(m)), ...LUA.map(m => mach(m, 'lua')), ...CPP.map(m => mach(m, 'cpp')), ...KNOTEN.map(m => mach(m, m.l)), ...FORMEN.map(m => mach(m)), ...BILDUE.map(m => mach(m, m.l)), ...FILM.map(m => mach({ st: 9, ...m }, m.l)), ...EFFEKT.map(m => mach({ st: 10, ...m }, m.l)), ...LEVELUE.map(m => mach({ st: 11, ...m }, m.l))];
